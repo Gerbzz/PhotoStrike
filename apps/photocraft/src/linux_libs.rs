@@ -39,6 +39,39 @@ pub fn session_from_env(var: impl Fn(&str) -> Option<String>) -> DisplaySession 
     }
 }
 
+/// What Preferences › Performance › Linux display server = X11 does with this launch.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum X11Choice {
+    /// Open on the session's own display server: X11 wasn't chosen, the session isn't Wayland, or
+    /// the X11 libraries are missing.
+    Session,
+    /// Open on Wayland's X server, Xwayland, where native file drops work (winit 0.30 has none on
+    /// Wayland, #386).
+    Xwayland,
+    /// X11 was chosen on Wayland, but there is no X server to open on (`DISPLAY` unset), so the
+    /// window opens on Wayland (#17998). A Flatpak is always like this while Wayland runs: its
+    /// `--socket=fallback-x11` gives it X11 only without Wayland. `flatpak_override` is the
+    /// command that makes every launch of that Flatpak use X11 instead.
+    NoXServer { flatpak_override: Option<String> },
+}
+
+/// Decide [`X11Choice`] from the preference (`x11_chosen`), the session winit would pick and the
+/// environment (`DISPLAY`, `FLATPAK_ID`). `x11_libs` is asked only when Xwayland could run the window.
+pub fn x11_choice(x11_chosen: bool, session: DisplaySession, var: impl Fn(&str) -> Option<String>, x11_libs: impl FnOnce() -> bool) -> X11Choice {
+    if !x11_chosen || session != DisplaySession::Wayland {
+        return X11Choice::Session;
+    }
+    if var("DISPLAY").is_none_or(|d| d.is_empty()) {
+        // Flatpak application ids are letters, digits, `.`, `_` and `-`; anything else would need
+        // quoting, so it gets no command rather than one that could be pasted wrong.
+        let flatpak_override = var("FLATPAK_ID")
+            .filter(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)))
+            .map(|id| format!("flatpak override --user --nosocket=wayland --socket=x11 {id}"));
+        return X11Choice::NoXServer { flatpak_override };
+    }
+    if x11_libs() { X11Choice::Xwayland } else { X11Choice::Session }
+}
+
 /// A runtime-loaded library and the package that provides it on each distro family.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Lib {
@@ -111,9 +144,10 @@ pub fn ldconfig_has(output: &str, soname: &str, arch_tag: Option<&str>) -> bool 
     })
 }
 
-/// A real `ldconfig -p` listing starts with "N libs found in cache".
+/// A real `ldconfig -p` listing starts with "N libs found in cache" (translated on a system whose
+/// locale `LC_ALL=C` doesn't reach): a count, then the cache's name.
 fn ldconfig_output_is_valid(output: &str) -> bool {
-    output.lines().next().is_some_and(|l| l.contains("libs found in cache"))
+    output.lines().next().is_some_and(|l| l.split_whitespace().next().is_some_and(|n| n.parse::<u32>().is_ok()))
 }
 
 /// Where we look for libraries, and what we found there.
@@ -214,20 +248,33 @@ pub fn missing_message(session: DisplaySession, missing: &[AnyOf], distro: Distr
             packages.push(p);
         }
     }
-    let mut msg = format!("photostrike: cannot start: the {session_name} session needs libraries that are not installed: {}.\n", names.join(", "));
+    let mut msg = format!("photocraft: cannot start: the {session_name} session needs libraries that are not installed: {}.\n", names.join(", "));
     msg.push_str(&format!("Install them with:\n  {}\n", install_command(&packages, distro)));
     if distro == Distro::Unknown {
         let fedora: Vec<&str> = missing.iter().filter_map(|any| any.first()).map(|l| l.fedora).collect();
         msg.push_str(&format!("  Fedora: sudo dnf install {}\n", fedora.join(" ")));
     }
-    msg.push_str("(Set PHOTOSTRIKE_SKIP_LIB_CHECK=1 to start anyway.)\n");
+    msg.push_str("(Set PHOTOCRAFT_SKIP_LIB_CHECK=1 to start anyway.)\n");
     msg
 }
 
 /// Library directories to search: `LD_LIBRARY_PATH`, then the usual system and Flatpak paths.
 fn search_dirs(ld_library_path: Option<&str>) -> Vec<PathBuf> {
-    let mut dirs: Vec<PathBuf> = ld_library_path.unwrap_or("").split(':').filter(|d| !d.is_empty()).map(PathBuf::from).collect();
-    let triplet = if cfg!(target_arch = "aarch64") { "aarch64-linux-gnu" } else { "x86_64-linux-gnu" };
+    // ld.so accepts either separator; an empty entry in a nonempty list means the current directory.
+    // An unset or entirely empty variable adds no directories.
+    let mut dirs: Vec<PathBuf> = ld_library_path
+        .filter(|value| !value.is_empty())
+        .into_iter()
+        .flat_map(|value| value.split([':', ';']))
+        .map(|dir| PathBuf::from(if dir.is_empty() { "." } else { dir }))
+        .collect();
+    let triplet = if cfg!(target_arch = "aarch64") {
+        "aarch64-linux-gnu"
+    } else if cfg!(target_arch = "riscv64") {
+        "riscv64-linux-gnu"
+    } else {
+        "x86_64-linux-gnu"
+    };
     for d in ["/app/lib", "/usr/local/lib", "/usr/lib64", "/lib64", "/usr/lib", "/lib"] {
         dirs.push(PathBuf::from(d));
     }
@@ -239,7 +286,9 @@ fn search_dirs(ld_library_path: Option<&str>) -> Vec<PathBuf> {
 /// `ldconfig -p`, from the usual locations (`/sbin` isn't on a normal user's PATH on Debian).
 fn read_ldconfig() -> Option<String> {
     for cmd in ["/sbin/ldconfig", "/usr/sbin/ldconfig", "ldconfig"] {
-        if let Ok(out) = std::process::Command::new(cmd).arg("-p").output()
+        // The listing is parsed, so it must be the untranslated one: a German system prints
+        // "5522 Bibliotheken im Cache", which `ldconfig_output_is_valid` took for no cache at all.
+        if let Ok(out) = std::process::Command::new(cmd).arg("-p").env("LC_ALL", "C").output()
             && out.status.success()
         {
             let text = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -265,7 +314,7 @@ pub fn available(session: DisplaySession) -> bool {
 /// Run the check for the display server the window opens on against this system. `Err` carries
 /// the message to print before exiting with a non-zero status.
 pub fn preflight(session: DisplaySession) -> Result<(), String> {
-    if std::env::var_os("PHOTOSTRIKE_SKIP_LIB_CHECK").is_some_and(|v| !v.is_empty() && v != "0") {
+    if std::env::var_os("PHOTOCRAFT_SKIP_LIB_CHECK").is_some_and(|v| !v.is_empty() && v != "0") {
         return Ok(());
     }
     if session == DisplaySession::None {
@@ -304,6 +353,42 @@ mod tests {
         assert_eq!(session_from_env(env(&[])), DisplaySession::None);
     }
 
+    #[test]
+    fn x11_preference_opens_on_xwayland_only_with_an_x_server() {
+        let wayland = [("WAYLAND_DISPLAY", "wayland-0"), ("DISPLAY", ":0")];
+        assert_eq!(x11_choice(true, DisplaySession::Wayland, env(&wayland), || true), X11Choice::Xwayland);
+        // Missing X11 libraries: the session's own, as before.
+        assert_eq!(x11_choice(true, DisplaySession::Wayland, env(&wayland), || false), X11Choice::Session);
+        // Auto, or a session that isn't Wayland: nothing to decide, and no library probe.
+        assert_eq!(x11_choice(false, DisplaySession::Wayland, env(&wayland), || panic!("probed")), X11Choice::Session);
+        assert_eq!(x11_choice(true, DisplaySession::X11, env(&[("DISPLAY", ":0")]), || panic!("probed")), X11Choice::Session);
+        assert_eq!(x11_choice(true, DisplaySession::None, env(&[]), || panic!("probed")), X11Choice::Session);
+        assert_eq!(x11_choice(false, DisplaySession::Wayland, env(&[("WAYLAND_DISPLAY", "wayland-0")]), || panic!("probed")), X11Choice::Session);
+    }
+
+    #[test]
+    fn x11_preference_without_an_x_server_says_so() {
+        // A Flatpak with `--socket=fallback-x11` on a Wayland session: no DISPLAY (#17998).
+        let flatpak = [("WAYLAND_DISPLAY", "wayland-0"), ("FLATPAK_ID", "ai.storyteller.photocraft")];
+        assert_eq!(
+            x11_choice(true, DisplaySession::Wayland, env(&flatpak), || panic!("probed")),
+            X11Choice::NoXServer { flatpak_override: Some("flatpak override --user --nosocket=wayland --socket=x11 ai.storyteller.photocraft".into()) }
+        );
+        let empty_display = [("WAYLAND_DISPLAY", "wayland-0"), ("DISPLAY", ""), ("FLATPAK_ID", "ai.storyteller.photocraft")];
+        assert!(matches!(x11_choice(true, DisplaySession::Wayland, env(&empty_display), || true), X11Choice::NoXServer { flatpak_override: Some(_) }));
+        // Outside Flatpak (a Wayland session without Xwayland): the notice has no command.
+        assert_eq!(
+            x11_choice(true, DisplaySession::Wayland, env(&[("WAYLAND_DISPLAY", "wayland-0")]), || true),
+            X11Choice::NoXServer { flatpak_override: None }
+        );
+        for id in ["", "id; rm -rf ~", "a b"] {
+            let vars = [("WAYLAND_DISPLAY", "wayland-0"), ("FLATPAK_ID", id)];
+            assert_eq!(x11_choice(true, DisplaySession::Wayland, env(&vars), || true), X11Choice::NoXServer { flatpak_override: None }, "{id:?}");
+        }
+        // Auto in the same sandbox: no notice.
+        assert_eq!(x11_choice(false, DisplaySession::Wayland, env(&flatpak), || true), X11Choice::Session);
+    }
+
     const CACHE: &str = "1234 libs found in cache `/etc/ld.so.cache'\n\
         \tlibxkbcommon.so.0 (libc6,x86-64) => /lib/x86_64-linux-gnu/libxkbcommon.so.0\n\
         \tlibxkbcommon-x11.so.0 (libc6) => /lib/i386-linux-gnu/libxkbcommon-x11.so.0\n\
@@ -319,6 +404,10 @@ mod tests {
     fn ldconfig_parsing_matches_name_and_architecture() {
         assert!(ldconfig_output_is_valid(CACHE));
         assert!(!ldconfig_output_is_valid("ldconfig: command not found"));
+        // A translated listing is still a listing (it used to be rejected, so the check was
+        // silently skipped on non-English systems).
+        assert!(ldconfig_output_is_valid("5522 Bibliotheken im Cache »/etc/ld.so.cache« gefunden\n\tlibz.so.1 (libc6,x86-64) => /usr/lib/libz.so.1\n"));
+        assert!(!ldconfig_output_is_valid("Error: kein Cache\n"));
         assert!(ldconfig_has(CACHE, "libxkbcommon.so.0", Some("x86-64")));
         // Only the 32-bit build is installed: doesn't count for a 64-bit app.
         assert!(!ldconfig_has(CACHE, "libxkbcommon-x11.so.0", Some("x86-64")));
@@ -357,7 +446,7 @@ mod tests {
         let msg = missing_message(DisplaySession::X11, &missing, Distro::Debian);
         assert!(msg.contains("libxkbcommon-x11.so.0"), "{msg}");
         assert!(msg.contains("sudo apt install libxkbcommon-x11-0"), "{msg}");
-        assert!(msg.contains("PHOTOSTRIKE_SKIP_LIB_CHECK"), "{msg}");
+        assert!(msg.contains("PHOTOCRAFT_SKIP_LIB_CHECK"), "{msg}");
     }
 
     #[test]
@@ -385,7 +474,8 @@ mod tests {
     fn library_dirs_count_and_unread_cache_is_inconclusive() {
         let dirs = search_dirs(Some("/opt/x/lib::/nix/store/abc/lib"));
         assert_eq!(dirs[0], PathBuf::from("/opt/x/lib"));
-        assert_eq!(dirs[1], PathBuf::from("/nix/store/abc/lib"));
+        assert_eq!(dirs[1], PathBuf::from("."));
+        assert_eq!(dirs[2], PathBuf::from("/nix/store/abc/lib"));
         // Found by file in a directory (no ldconfig, as on NixOS).
         let probe = Probe { ldconfig: None, dirs: vec![PathBuf::from("/nix/lib")] };
         let present = ["/nix/lib/libwayland-client.so.0", "/nix/lib/libxkbcommon.so.0", "/nix/lib/libEGL.so.1"];
@@ -397,6 +487,44 @@ mod tests {
         let msg = missing_message(DisplaySession::Wayland, &missing, Distro::Unknown);
         assert!(msg.contains("apt install libwayland-client0 libxkbcommon0 libvulkan1"), "{msg}");
         assert!(msg.contains("dnf install libwayland-client libxkbcommon vulkan-loader"), "{msg}");
+    }
+
+    #[test]
+    fn library_path_separators_and_empty_entries_follow_the_loader() {
+        let defaults = search_dirs(None);
+        assert_eq!(search_dirs(Some("")), defaults, "an entirely empty variable adds no directories");
+        for (value, entries) in [
+            ("/opt/a:/opt/b", &["/opt/a", "/opt/b"][..]),
+            ("/opt/a;/opt/b", &["/opt/a", "/opt/b"][..]),
+            ("/opt/a;/opt/b:/opt/c", &["/opt/a", "/opt/b", "/opt/c"][..]),
+            (":/opt/b", &[".", "/opt/b"][..]),
+            ("/opt/a:", &["/opt/a", "."][..]),
+            ("/opt/a::/opt/b", &["/opt/a", ".", "/opt/b"][..]),
+            ("/opt/a;;/opt/b", &["/opt/a", ".", "/opt/b"][..]),
+            (":", &[".", "."][..]),
+            (";", &[".", "."][..]),
+            (" /opt/a ;relative/lib", &[" /opt/a ", "relative/lib"][..]),
+            (" ", &[" "][..]),
+        ] {
+            let mut expected: Vec<PathBuf> = entries.iter().map(PathBuf::from).collect();
+            expected.extend(defaults.iter().cloned());
+            assert_eq!(search_dirs(Some(value)), expected, "LD_LIBRARY_PATH={value:?}");
+        }
+    }
+
+    #[test]
+    fn loader_search_paths_prevent_false_startup_errors() {
+        let soname = "libxkbcommon-x11.so.0";
+        let names: Vec<&str> = ALL_X11.iter().copied().filter(|name| *name != soname).collect();
+        let probe = Probe { ldconfig: Some(cache_for_this_arch(&names)), dirs: search_dirs(None) };
+        let missing = check(DisplaySession::X11, &probe, |_| false);
+        assert!(decide(DisplaySession::X11, missing, || Distro::Debian).is_err(), "a genuinely missing library still blocks startup");
+        for (value, directory) in [("/opt/a;/opt/b", "/opt/b"), (":/opt/a", "."), ("/opt/a:", ".")] {
+            let probe = Probe { ldconfig: Some(cache_for_this_arch(&names)), dirs: search_dirs(Some(value)) };
+            let present = Path::new(directory).join(soname);
+            let verdict = check(DisplaySession::X11, &probe, |path| path == present);
+            assert_eq!(decide(DisplaySession::X11, verdict, || Distro::Debian), Ok(()), "LD_LIBRARY_PATH={value:?}, library at {}", present.display());
+        }
     }
 
     #[test]

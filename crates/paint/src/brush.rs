@@ -7,9 +7,11 @@
 //! Units: sizes are pixels, angles are degrees, every percentage is a 0..1 fraction (scatter and
 //! texture scale may exceed 1, like Photoshop's 1000 % scatter).
 
+use craft_tracked::Tracked;
 use photocraft_color::BlendMode;
 use serde::{Deserialize, Serialize};
 
+use crate::curve::ResponseCurve;
 use crate::mixer::MixerSettings;
 use crate::tile::{GrayTile, StoredTile};
 
@@ -22,7 +24,7 @@ pub const MAX_BRUSH_SIZE: f32 = 5000.0;
 pub const MAX_SCATTER: f32 = 10.0;
 
 /// What drives a dynamic parameter (Photoshop's "Control" pop-ups).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 #[serde(rename_all = "camelCase")]
 pub enum Control {
     #[default]
@@ -41,7 +43,7 @@ pub enum Control {
 }
 
 /// One dynamic parameter: random jitter plus a controller with a floor.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Dynamic {
     /// 0..1 random variation per dab (for scatter: the amount, may exceed 1).
@@ -51,20 +53,24 @@ pub struct Dynamic {
     pub fade_steps: u32,
     /// 0..1 floor the control/jitter may reduce the value to (minimum diameter, roundness, depth…).
     pub minimum: f32,
+    /// This dynamic's own response to its control (Fade, Pen Pressure, Pen Tilt, Stylus Wheel,
+    /// Rotation), applied after the global pen curve. Linear by default. Always written to JSON, so
+    /// a `tools.setBrush` patch can set it back to linear. Angle Jitter's controls ignore it.
+    pub curve: ResponseCurve,
 }
 
 impl Default for Dynamic {
     fn default() -> Self {
-        Self { jitter: 0.0, control: Control::Off, fade_steps: 25, minimum: 0.0 }
+        Self { jitter: 0.0, control: Control::Off, fade_steps: 25, minimum: 0.0, curve: ResponseCurve::LINEAR }
     }
 }
 
 impl Dynamic {
     pub const fn controlled(control: Control) -> Self {
-        Self { jitter: 0.0, control, fade_steps: 25, minimum: 0.0 }
+        Self { jitter: 0.0, control, fade_steps: 25, minimum: 0.0, curve: ResponseCurve::LINEAR }
     }
     pub const fn jitter(jitter: f32) -> Self {
-        Self { jitter, control: Control::Off, fade_steps: 25, minimum: 0.0 }
+        Self { jitter, control: Control::Off, fade_steps: 25, minimum: 0.0, curve: ResponseCurve::LINEAR }
     }
     pub fn is_active(&self) -> bool {
         self.jitter > 0.0 || self.control != Control::Off
@@ -75,7 +81,7 @@ impl Dynamic {
 ///
 /// A loaded [`TipShape::Stored`] tip serialises as `sampled` (its full bitmap), so tool presets,
 /// recorded actions and `brush.get` see the same JSON as for an embedded tip.
-#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, craft_ui_macros::PlainData)]
 #[serde(rename_all = "camelCase")]
 pub enum TipShape {
     /// Computed round/elliptical tip (hardness, angle, roundness).
@@ -119,6 +125,13 @@ impl TipShape {
             TipShape::Stored(r) => Some(r.bitmap()),
         }
     }
+    /// Whether the tip paints with its full bitmap: false only for a stored tip whose bitmap isn't loaded.
+    pub fn is_loaded(&self) -> bool {
+        match self {
+            TipShape::Stored(r) => r.is_loaded(),
+            TipShape::Round | TipShape::Sampled(_) => true,
+        }
+    }
     /// The tip's real pixel size (a stored tip's, not its preview's); `None` for a computed tip.
     pub fn bitmap_size(&self) -> Option<(u32, u32)> {
         match self {
@@ -130,7 +143,7 @@ impl TipShape {
 }
 
 /// Shape Dynamics.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ShapeDynamics {
     pub enabled: bool,
@@ -151,8 +164,25 @@ pub struct ShapeDynamics {
     pub brush_projection: bool,
 }
 
+impl ShapeDynamics {
+    /// Whether this enabled section can vary a dab's size, angle, roundness, flips or projection.
+    /// Stored sliders and controls do not affect rendering while the section is disabled.
+    pub fn is_active(&self) -> bool {
+        self.enabled
+            && (self.size.control != Control::Off
+                || self.size.jitter != 0.0
+                || self.angle.control != Control::Off
+                || self.angle.jitter != 0.0
+                || self.roundness.control != Control::Off
+                || self.roundness.jitter != 0.0
+                || self.flip_x_jitter
+                || self.flip_y_jitter
+                || self.brush_projection)
+    }
+}
+
 /// Scattering.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Scattering {
     pub enabled: bool,
@@ -173,7 +203,7 @@ impl Default for Scattering {
 }
 
 /// How a grayscale mask (texture or dual tip) combines with the brush coverage.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 #[serde(rename_all = "camelCase")]
 pub enum MaskMode {
     #[default]
@@ -190,7 +220,7 @@ pub enum MaskMode {
 }
 
 /// Procedural pattern styles (generated deterministically; no bundled pattern files).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 #[serde(rename_all = "camelCase")]
 pub enum PatternStyle {
     /// Smooth value noise.
@@ -202,11 +232,14 @@ pub enum PatternStyle {
     Paper,
     /// Halftone-like dots.
     Dots,
+    /// A dried watercolour wash: lighter backrun blooms rimmed by darker dried lines over a gentle
+    /// mottle, with fine paper tooth and granulation specks.
+    Wash,
 }
 
 /// A texture pattern: a procedural generator or an explicit grayscale tile (tiled infinitely).
 /// A loaded [`Pattern::Stored`] tile serialises as `tile`, like [`TipShape::Stored`].
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, craft_ui_macros::PlainData)]
 #[serde(rename_all = "camelCase")]
 pub enum Pattern {
     Procedural {
@@ -260,17 +293,21 @@ impl Default for Pattern {
 }
 
 /// Texture.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Texture {
     pub enabled: bool,
     pub pattern: Pattern,
+    /// The id of the library pattern `pattern` was made from; `None` once `pattern` is anything else. The pattern
+    /// picker shows it as selected.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pattern_id: Option<String>,
     pub invert: bool,
     /// Pattern scale (1 = 100 %).
     pub scale: f32,
     /// -1..1 (Photoshop's -150..150 mapped to ±1).
     pub brightness: f32,
-    /// -1..1.
+    /// -1..1: Photoshop's -50..0 mapped to -1..0 and its 0..100 to 0..1.
     pub contrast: f32,
     /// Apply the texture to every dab (enables depth jitter) instead of once to the stroke.
     pub each_tip: bool,
@@ -281,11 +318,27 @@ pub struct Texture {
     pub depth_jitter: Dynamic,
 }
 
+impl Texture {
+    /// A pattern value (0..1) after Brightness, Contrast and Invert: the value the mode combines
+    /// with the brush. Measured against Photoshop (#3340): Brightness shifts the pattern by
+    /// `brightness / 255` (±150 moves it 150 levels of 255, not all the way to white or black);
+    /// positive Contrast steepens it around mid-grey by `1 / (1 − c/100)` after the shift (100 is
+    /// a threshold), negative Contrast flattens it by `1 + c/100` before the shift; Invert is last.
+    pub fn level(&self, v: f32) -> f32 {
+        let b = if self.brightness.is_finite() { self.brightness.clamp(-1.0, 1.0) * (150.0 / 255.0) } else { 0.0 };
+        let c = if self.contrast.is_finite() { self.contrast.clamp(-1.0, 1.0) } else { 0.0 };
+        let x = if c >= 0.0 { (v + b - 0.5) / (1.0 - c).max(1e-4) + 0.5 } else { (v - 0.5) * (1.0 + c / 2.0) + 0.5 + b };
+        let x = if x.is_finite() { x.clamp(0.0, 1.0) } else { 0.5 };
+        if self.invert { 1.0 - x } else { x }
+    }
+}
+
 impl Default for Texture {
     fn default() -> Self {
         Self {
             enabled: false,
             pattern: Pattern::default(),
+            pattern_id: None,
             invert: false,
             scale: 1.0,
             brightness: 0.0,
@@ -299,7 +352,7 @@ impl Default for Texture {
 }
 
 /// Dual Brush: a second tip stroked along the same path; the stroke is masked by it.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 #[serde(default, rename_all = "camelCase")]
 pub struct DualBrush {
     pub enabled: bool,
@@ -336,7 +389,7 @@ impl Default for DualBrush {
 }
 
 /// Color Dynamics.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ColorDynamics {
     pub enabled: bool,
@@ -359,7 +412,7 @@ impl Default for ColorDynamics {
 }
 
 /// Transfer: per-dab opacity ceiling and flow, plus the Mixer Brush's wetness and mix.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Transfer {
     pub enabled: bool,
@@ -373,7 +426,7 @@ pub struct Transfer {
 
 /// The sections a lock can hold (the lock icons in Photoshop's Brush Settings list): a locked
 /// section keeps its settings when another brush preset is picked.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 #[serde(default, rename_all = "camelCase")]
 pub struct SectionLocks {
     pub shape_dynamics: bool,
@@ -390,9 +443,9 @@ pub struct SectionLocks {
     pub protect_texture: bool,
 }
 
-/// Brush Pose: stylus values used instead of (override) or for missing device data.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
+/// Brush Pose: fixed values used for the selected stylus-component overrides.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[serde(from = "PoseWire", into = "PoseWire")]
 pub struct Pose {
     pub enabled: bool,
     /// Degrees, -90..90 (W3C Pointer Events convention).
@@ -402,7 +455,8 @@ pub struct Pose {
     pub rotation: f32,
     /// 0..1.
     pub pressure: f32,
-    pub override_tilt: bool,
+    pub override_tilt_x: bool,
+    pub override_tilt_y: bool,
     pub override_rotation: bool,
     pub override_pressure: bool,
 }
@@ -415,24 +469,103 @@ impl Default for Pose {
             tilt_y: 0.0,
             rotation: 0.0,
             pressure: 1.0,
-            override_tilt: false,
+            override_tilt_x: false,
+            override_tilt_y: false,
             override_rotation: false,
             override_pressure: false,
         }
     }
 }
 
+// Old presets used one combined flag. Keep that JSON input and readback while the
+// model has only the two independent sources of truth. Explicit axis fields win.
+#[derive(Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct PoseWire {
+    enabled: bool,
+    tilt_x: f32,
+    tilt_y: f32,
+    rotation: f32,
+    pressure: f32,
+    override_tilt: bool,
+    #[serde(default, deserialize_with = "pose_axis_bool")]
+    override_tilt_x: Option<bool>,
+    #[serde(default, deserialize_with = "pose_axis_bool")]
+    override_tilt_y: Option<bool>,
+    override_rotation: bool,
+    override_pressure: bool,
+}
+
+// Missing axis keys migrate from the old flag; a present null/non-boolean is an error.
+fn pose_axis_bool<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<bool>, D::Error> {
+    bool::deserialize(d).map(Some)
+}
+
+impl Default for PoseWire {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            tilt_x: 0.0,
+            tilt_y: 0.0,
+            rotation: 0.0,
+            pressure: 1.0,
+            override_tilt: false,
+            override_tilt_x: None,
+            override_tilt_y: None,
+            override_rotation: false,
+            override_pressure: false,
+        }
+    }
+}
+
+impl From<PoseWire> for Pose {
+    fn from(p: PoseWire) -> Self {
+        Self {
+            enabled: p.enabled,
+            tilt_x: p.tilt_x,
+            tilt_y: p.tilt_y,
+            rotation: p.rotation,
+            pressure: p.pressure,
+            override_tilt_x: p.override_tilt_x.unwrap_or(p.override_tilt),
+            override_tilt_y: p.override_tilt_y.unwrap_or(p.override_tilt),
+            override_rotation: p.override_rotation,
+            override_pressure: p.override_pressure,
+        }
+    }
+}
+
+impl From<Pose> for PoseWire {
+    fn from(p: Pose) -> Self {
+        Self {
+            enabled: p.enabled,
+            tilt_x: p.tilt_x,
+            tilt_y: p.tilt_y,
+            rotation: p.rotation,
+            pressure: p.pressure,
+            override_tilt: p.override_tilt_x && p.override_tilt_y,
+            override_tilt_x: Some(p.override_tilt_x),
+            override_tilt_y: Some(p.override_tilt_y),
+            override_rotation: p.override_rotation,
+            override_pressure: p.override_pressure,
+        }
+    }
+}
+
 /// Stroke smoothing (Photoshop's Smoothing % and its options).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Smoothing {
+    /// Switch smoothing off without discarding its amount or mode. Old presets remain enabled.
+    pub enabled: bool,
     /// 0..1.
     pub amount: f32,
-    /// Lazy-mouse: paint only when the pointer pulls a string of `amount × 100 px` taut.
+    /// Lazy-mouse: paint only when the pointer pulls a string of `amount × 300 px` taut
+    /// ([`crate::dynamics::MAX_STRING_PX`], screen pixels before Adjust for Zoom).
     pub pulled_string: bool,
     /// Keep catching up with the pointer while it pauses (uses point timestamps).
     pub catch_up: bool,
-    /// Finish the stroke at the last pointer position.
+    /// Finish the stroke at the last pointer position. No effect in Pulled String Mode, where the
+    /// stroke ends the string's length behind the pointer (measured, #11888).
     pub catch_up_on_end: bool,
     /// Divide the string length by the view zoom (the command's `zoom` param).
     pub adjust_for_zoom: bool,
@@ -440,12 +573,41 @@ pub struct Smoothing {
 
 impl Default for Smoothing {
     fn default() -> Self {
-        Self { amount: 0.0, pulled_string: false, catch_up: true, catch_up_on_end: true, adjust_for_zoom: true }
+        Self { enabled: true, amount: 0.0, pulled_string: false, catch_up: true, catch_up_on_end: false, adjust_for_zoom: true }
+    }
+}
+
+/// A conversion into the colour a stroke's target takes, such as the grey the Pencil writes onto a mask.
+/// It is set once when a stroke's brush is prepared.
+#[derive(Clone)]
+pub struct TargetColor(std::sync::Arc<dyn Fn([f32; 4]) -> [f32; 4] + Send + Sync>);
+
+impl TargetColor {
+    /// `convert` takes and returns straight RGBA and must give the same result every time.
+    pub fn new(convert: impl Fn([f32; 4]) -> [f32; 4] + Send + Sync + 'static) -> Self {
+        Self(std::sync::Arc::new(convert))
+    }
+
+    pub fn apply(&self, c: [f32; 4]) -> [f32; 4] {
+        (self.0)(c)
+    }
+}
+
+impl std::fmt::Debug for TargetColor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("TargetColor")
+    }
+}
+
+/// Equal only to its own clones: two conversions can't be compared.
+impl PartialEq for TargetColor {
+    fn eq(&self, other: &Self) -> bool {
+        std::sync::Arc::ptr_eq(&self.0, &other.0)
     }
 }
 
 /// A complete brush: tip shape, dynamics, and stroke-level options.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 #[serde(default, rename_all = "camelCase")]
 pub struct BrushSettings {
     /// Diameter in pixels.
@@ -464,19 +626,53 @@ pub struct BrushSettings {
     /// Shortcut for Shape Dynamics › Size › Pen Pressure (the options-bar button).
     #[serde(alias = "pressure_size")]
     pub pressure_size: bool,
+    /// Transient preparation of the Background Eraser, and of the Brush in Indexed Color and Bitmap
+    /// documents: retain the pre-Pencil-floor dab sizes.
+    /// Never persisted in a brush preset or exposed as a user setting.
+    #[doc(hidden)]
+    #[serde(skip)]
+    pub pencil_pressure_floor_disabled: bool,
+    /// Transient Pencil preparation: the tip's Hardness from before the Pencil made it hard. It
+    /// only picks the measured rim of the aliased round tip (#17699); `None` takes `hardness`.
+    /// Never persisted in a brush preset or exposed as a user setting.
+    #[doc(hidden)]
+    #[serde(skip)]
+    pub pencil_rim_hardness: Option<f32>,
     /// Shortcut for Transfer › Opacity › Pen Pressure.
     #[serde(alias = "pressure_opacity")]
     pub pressure_opacity: bool,
     /// Straight RGBA colour (display RGB). Commands fill it from the foreground colour.
     pub color: [f32; 4],
+    /// The inks `color` was picked as (its sRGB colour, the CMYK values), for a CMYK target: the
+    /// stroke paints exactly these, since an sRGB round trip does not give them back (#4344).
+    /// Only valid while `color` is that sRGB colour; ignored with Color Dynamics.
+    #[serde(skip)]
+    pub color_cmyk: Option<([f32; 3], [f32; 4])>,
     /// Background colour for Color Dynamics' foreground/background jitter.
     pub background: [f32; 4],
+    /// Transient: converts each Color Dynamics colour after `color` and `background` are mixed and
+    /// jittered as picked. Never persisted in a brush preset or exposed as a user setting.
+    #[doc(hidden)]
+    #[serde(skip)]
+    #[plain_data(assume = "a pure conversion that captures only immutable values, set once per stroke")]
+    pub target_color: Option<TargetColor>,
     /// Erase instead of paint.
     pub erase: bool,
+    /// Paint beneath existing pixels; opaque pixels and transparency-locked layers are unchanged.
+    pub behind: bool,
     /// Brush blend mode (Normal, Multiply, Dissolve…).
+    #[plain_data(assume = "a fieldless enum of blend modes")]
     pub mode: BlendMode,
     // --- Brush Tip Shape ---
-    pub tip: TipShape,
+    /// Tracked on its own, so a reader that shows the tip (a picker's tip picture) knows by its revision whether the
+    /// tip changed, without comparing bitmaps. `tools.setBrush` keeps the tip's revision when it leaves the tip as it
+    /// is.
+    pub tip: Tracked<TipShape>,
+    /// The sampled tip's own name (built-in sampled tip, defined brush, or imported tip), kept
+    /// apart from [`BrushPreset::name`] so user presets preserve the tip's name (#20184). `None`
+    /// for computed round tips (named from hardness) and unnamed sampled tips.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tip_name: Option<String>,
     /// Degrees, counter-clockwise.
     pub angle: f32,
     /// 0..1 (1 = circle).
@@ -489,6 +685,15 @@ pub struct BrushSettings {
     /// ([`crate::grid_square`]), whatever its angle or roundness. The Eraser's Block mode.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub square: bool,
+    /// Opacity works as a 50 % switch: a pixel whose coverage × opacity × selection is below
+    /// 0.5 is left alone, from 0.5 up it takes the whole brush colour. Set for the Pencil and
+    /// the Brush in Indexed Color and Bitmap documents (#17557, #19259).
+    #[serde(skip)]
+    pub threshold_opacity: bool,
+    /// Pixels the stroke covers fully in Normal mode take [`photocraft_color::lab8`]'s stored levels in an 8-bit Lab
+    /// target (#28550). Set for the Pencil; the other tools were not measured.
+    #[serde(skip)]
+    pub lab8_levels: bool,
     // --- dynamics sections ---
     pub shape_dynamics: ShapeDynamics,
     pub scattering: Scattering,
@@ -525,19 +730,28 @@ impl Default for BrushSettings {
             spacing_enabled: true,
             opacity: 1.0,
             flow: 1.0,
-            pressure_size: true,
+            // Off, as the reference application leaves it after Reset Tool (#11809).
+            pressure_size: false,
+            pencil_pressure_floor_disabled: false,
+            pencil_rim_hardness: None,
             pressure_opacity: false,
             color: [0.0, 0.0, 0.0, 1.0],
+            color_cmyk: None,
             background: [1.0, 1.0, 1.0, 1.0],
+            target_color: None,
             erase: false,
+            behind: false,
             mode: BlendMode::Normal,
-            tip: TipShape::Round,
+            tip: Tracked::new(TipShape::Round),
+            tip_name: None,
             angle: 0.0,
             roundness: 1.0,
             flip_x: false,
             flip_y: false,
             aliased: false,
             square: false,
+            threshold_opacity: false,
+            lab8_levels: false,
             shape_dynamics: ShapeDynamics::default(),
             scattering: Scattering::default(),
             texture: Texture::default(),
@@ -548,7 +762,8 @@ impl Default for BrushSettings {
             noise: false,
             wet_edges: false,
             build_up: false,
-            build_up_rate: 20.0,
+            // About ten dabs a second while held still, Photoshop's Airbrush rate (#11886).
+            build_up_rate: 10.0,
             smoothing: Smoothing::default(),
             protect_texture: false,
             locks: SectionLocks::default(),
@@ -559,6 +774,55 @@ impl Default for BrushSettings {
 }
 
 impl BrushSettings {
+    /// `c` as the stroke's target takes it: converted by `target_color`, or unchanged without one.
+    pub fn on_target(&self, c: [f32; 4]) -> [f32; 4] {
+        self.target_color.as_ref().map_or(c, |t| t.apply(c))
+    }
+
+    /// The brush tip's own name, apart from any preset name (#20184).
+    ///
+    /// Computed tips are Hard (hardness >= 50 %) or Soft, and Round or, below full roundness,
+    /// Elliptical (#25427). Sampled tips return their recorded tip name, or `"Sampled Brush"` when
+    /// unnamed.
+    pub fn tip_display_name(&self) -> &str {
+        match &*self.tip {
+            TipShape::Round => match (self.hardness >= 0.5, self.roundness < 1.0) {
+                (true, false) => "Hard Round",
+                (true, true) => "Hard Elliptical",
+                (false, false) => "Soft Round",
+                (false, true) => "Soft Elliptical",
+            },
+            TipShape::Sampled(_) | TipShape::Stored(_) => self.tip_name.as_deref().map(str::trim).filter(|n| !n.is_empty()).unwrap_or("Sampled Brush"),
+        }
+    }
+
+    /// Forget the tip's name once a patch gave the brush another tip without one (`replaced`). A
+    /// computed tip never keeps a name: it goes by its settings.
+    pub fn drop_stale_tip_name(&mut self, replaced: bool) {
+        if replaced || matches!(*self.tip, TipShape::Round) {
+            self.tip_name = None;
+        }
+    }
+
+    /// Resize the primary tip and keep an enabled Dual Brush tip at the same relative size.
+    /// An explicit Dual Brush size edit should bypass this and retain the requested diameter.
+    ///
+    /// As in Photoshop, the dual diameter is multiplied by the size ratio unrounded and only capped
+    /// at the top ([`MAX_BRUSH_SIZE`]): a 100 px brush with a 20 px dual tip shrunk to 1 px has a
+    /// 0.2 px dual tip and grows back to exactly 20 px. A sub-pixel floor here would lose the
+    /// proportion on the way back up (#4809); rendering bounds the diameter itself
+    /// ([`Self::bounded_for_render`]).
+    pub fn resize_with_dual_brush(&mut self, new_size: f32) {
+        if self.dual_brush.enabled && self.size.is_finite() && self.size > 0.0 && new_size.is_finite() && new_size > 0.0 {
+            let scaled = self.dual_brush.size * (new_size / self.size);
+            // NaN fails the comparison; infinity is capped.
+            if scaled > 0.0 {
+                self.dual_brush.size = scaled.min(MAX_BRUSH_SIZE);
+            }
+        }
+        self.size = new_size;
+    }
+
     /// Copy the settings with the primary and dual diameters and Scatter amounts constrained for
     /// rasterization.
     ///
@@ -576,6 +840,15 @@ impl BrushSettings {
         brush.dual_brush.size = safe_size(brush.dual_brush.size);
         brush.scattering.scatter.jitter = safe_scatter(brush.scattering.scatter.jitter);
         brush.dual_brush.scatter = safe_scatter(brush.dual_brush.scatter);
+        // A NaN here would paint fully opaque (`f32::min` returns the other operand) or not at all;
+        // it falls back to the default (the values of `BrushSettings::default` and `DualBrush::default`). Every other value, infinities included, is left to the clamps downstream.
+        let nan_or = |v: f32, d: f32| if v.is_nan() { d } else { v };
+        brush.opacity = nan_or(brush.opacity, 1.0);
+        brush.flow = nan_or(brush.flow, 1.0);
+        brush.hardness = nan_or(brush.hardness, 1.0);
+        brush.spacing = nan_or(brush.spacing, 0.1);
+        brush.dual_brush.hardness = nan_or(brush.dual_brush.hardness, 1.0);
+        brush.dual_brush.spacing = nan_or(brush.dual_brush.spacing, 0.25);
         brush
     }
 
@@ -636,12 +909,37 @@ impl BrushSettings {
     }
 }
 
+/// Keeps the pre-#12169 rate of 20 dabs per second for a saved Airbrush preset with no rate.
+pub fn deserialize_preset_brush<'de, D: serde::Deserializer<'de>>(d: D) -> Result<BrushSettings, D::Error> {
+    fn present_build_up_rate<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<f32>, D::Error> {
+        f32::deserialize(d).map(Some)
+    }
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct SavedBrush {
+        #[serde(default, deserialize_with = "present_build_up_rate")]
+        build_up_rate: Option<f32>,
+        #[serde(flatten)]
+        brush: BrushSettings,
+    }
+
+    let SavedBrush { mut brush, build_up_rate } = SavedBrush::deserialize(d)?;
+    if let Some(rate) = build_up_rate {
+        brush.build_up_rate = rate;
+    } else if brush.build_up {
+        brush.build_up_rate = 20.0;
+    }
+    Ok(brush)
+}
+
 /// A named brush preset (session tool state; serde round-trips).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
 pub struct BrushPreset {
     pub name: String,
+    #[serde(deserialize_with = "deserialize_preset_brush")]
     pub brush: BrushSettings,
-    /// Shipped with Photocraft (built-ins can be deleted from a session but are regenerated on reset).
+    /// Shipped with PhotoCraft (built-ins can be deleted from a session but are regenerated on reset).
     #[serde(default)]
     pub builtin: bool,
     /// Preset group (folder) in the Brushes panel, e.g. "General" or an imported file's name.
@@ -651,4 +949,70 @@ pub struct BrushPreset {
     /// folders of Photoshop's Brushes panel; e.g. an imported `.abr` file's own folders.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub folder: Vec<String>,
+    /// What picking the preset brings besides the tip and its sections: the New Brush Preset
+    /// dialog's boxes.
+    #[serde(default, skip_serializing_if = "PresetCaptures::is_default")]
+    pub captures: PresetCaptures,
 }
+
+/// The New Brush Preset dialog's boxes, kept with the preset. The default is a preset made
+/// without capture metadata (an older save or the existing scripted save default): picking it
+/// brings its size and tool settings, as it always did, and leaves the foreground colour alone.
+/// Built-ins and imports without tool options explicitly opt out of tool settings.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[serde(default, rename_all = "camelCase")]
+pub struct PresetCaptures {
+    /// Capture Brush Size in Preset. Off: picking the preset keeps the tool's size.
+    pub size: bool,
+    /// Include Tool Settings: the options bar's mode, opacity, flow and pressure buttons. Off:
+    /// picking the preset keeps the tool's.
+    pub tool_settings: bool,
+    /// Include Color: picking the preset sets the foreground colour to the brush's `color`.
+    pub color: bool,
+}
+
+impl Default for PresetCaptures {
+    fn default() -> Self {
+        Self { size: true, tool_settings: true, color: false }
+    }
+}
+
+impl PresetCaptures {
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+impl BrushPreset {
+    /// The tool's brush once this preset is picked while `current` is the tool's brush: the
+    /// preset's brush ([`BrushSettings::picked_over`]), with the size and tool settings it didn't
+    /// capture left as they were.
+    pub fn picked_over(&self, current: &BrushSettings) -> BrushSettings {
+        let mut b = self.brush.clone();
+        if !self.captures.size {
+            b.resize_with_dual_brush(current.size);
+        }
+        // Copy the locked Dual Brush after scaling the preset's own tip.
+        let mut b = b.picked_over(current);
+        if !self.captures.tool_settings {
+            b.keep_tool_settings(current);
+        }
+        b
+    }
+}
+
+impl BrushSettings {
+    /// Takes the options bar's tool settings from `current`: Mode, Opacity, Flow and the two
+    /// pressure toggles. A preset that doesn't capture tool settings leaves these as they were.
+    pub fn keep_tool_settings(&mut self, current: &BrushSettings) {
+        self.mode = current.mode;
+        self.opacity = current.opacity;
+        self.flow = current.flow;
+        self.pressure_size = current.pressure_size;
+        self.pressure_opacity = current.pressure_opacity;
+    }
+}
+
+#[cfg(test)]
+#[path = "brush_preset_keeps_tool_options_tests.rs"]
+mod brush_preset_keeps_tool_options_tests;

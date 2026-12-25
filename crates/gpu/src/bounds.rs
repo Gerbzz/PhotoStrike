@@ -14,14 +14,20 @@ pub fn layer_bounds(layer: &Layer, canvas: Rect) -> Rect {
     photocraft_compose::layer_bounds(layer, canvas)
 }
 
-/// The region a layer's effect maps cover: its bounds grown by the effect reach, within the
+/// The region a layer's effect maps cover: its effect source bounds (for a group, its children
+/// with their effects: `photocraft_compose::effect_source_bounds`) grown by the effect reach, within the
 /// canvas grown likewise (`photocraft_compose::effect_maps`) when the layer reaches far beyond
 /// it. A layer about the canvas's size keeps its whole region even where it overhangs the edge:
 /// then the region keeps its size while the layer moves (a Move tool drag), so its maps move with
 /// it instead of being rebuilt every frame (#761). The maps are exact either way.
 pub fn effect_region(layer: &Layer, canvas: Rect) -> Rect {
-    let m = photocraft_compose::effects::margin(layer);
-    let (whole, window) = (layer_bounds(layer, canvas).inflate(m), canvas.inflate(m));
+    let m = photocraft_compose::effects::local_margin(layer);
+    whole_or_window(photocraft_compose::effect_source_bounds(layer, canvas).inflate(m), canvas.inflate(m))
+}
+
+/// Keep cheaply reusable map dimensions for small overhangs. Large ones only need the canvas
+/// and the effect's filter halo, including for a shadow whose shape lies outside the canvas.
+pub(crate) fn whole_or_window(whole: Rect, window: Rect) -> Rect {
     let area = |r: Rect| u64::from(r.width()) * u64::from(r.height());
     if area(whole) <= area(window).saturating_add(area(window) / 4) { whole } else { whole.intersect(&window) }
 }

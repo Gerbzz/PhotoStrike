@@ -6,62 +6,59 @@ use egui_kittest::Harness;
 use serde_json::{Value, json};
 
 use crate::PhotocraftApp;
-use crate::canvas::ViewXform;
 use crate::state::Tool;
 
-fn harness() -> Harness<'static, PhotocraftApp> {
+pub(super) fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+    harness_with_dt(None)
+}
+
+pub(super) fn harness_with_dt(step_dt: Option<f32>) -> Harness<'static, Box<PhotocraftApp>> {
     let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Brush;
-    let mut h = Harness::builder().with_size(vec2(900.0, 600.0)).build_ui_state(
-        |ui, app: &mut PhotocraftApp| {
+    let mut builder = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(900.0, 600.0));
+    if let Some(dt) = step_dt {
+        builder = builder.with_step_dt(dt);
+    }
+    let mut h = builder.build_ui_state(
+        |ui, app: &mut Box<PhotocraftApp>| {
             let ctx = ui.ctx().clone();
             if !ctx.fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
-            egui::CentralPanel::default().show(ui, |ui| crate::canvas::document_area(app, ui));
+            egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::ThemeKind::ALL[0]);
+    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     let v = &mut h.state_mut().ui.views[0];
     v.zoom = 1.0;
     v.center = [100.0, 50.0];
-    v.fit_pending = false;
+    v.clear_pending();
     h.run_steps(2);
     h
 }
 
-fn screen(h: &Harness<'static, PhotocraftApp>, x: f32, y: f32) -> Pos2 {
-    let app = h.state();
-    let v = &app.ui.views[0];
-    let xf = ViewXform {
-        rect: crate::rulers::content_rect(app, app.last_canvas_rect),
-        zoom: v.zoom,
-        center: v.center,
-        flip: app.ui.view.flip_horizontal,
-        rotation: v.rotation,
-        aspect: app.ui.view.display_aspect(),
-    };
-    xf.to_screen(x, y)
+fn screen(h: &Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32) -> Pos2 {
+    crate::canvas::testing::to_screen(h.state(), [f64::from(x), f64::from(y)])
 }
 
-fn button(h: &mut Harness<'static, PhotocraftApp>, x: f32, y: f32, down: bool) {
+pub(super) fn button(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32, down: bool) {
     let p = screen(h, x, y);
     h.event(egui::Event::PointerButton { pos: p, button: PointerButton::Primary, pressed: down, modifiers: Modifiers::NONE });
     h.run_steps(1);
 }
 
-fn move_to(h: &mut Harness<'static, PhotocraftApp>, x: f32, y: f32) {
+pub(super) fn move_to(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32) {
     let p = screen(h, x, y);
     h.event(egui::Event::PointerMoved(p));
     h.run_steps(1);
 }
 
 /// The points of the committed `paint.stroke`.
-fn committed_points(h: &Harness<'static, PhotocraftApp>) -> Vec<Vec<f64>> {
+fn committed_points(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<Vec<f64>> {
     let (_, p) = h.state().session.journal.iter().rev().find(|(id, _)| id == "paint.stroke").cloned().expect("a committed stroke");
     p["points"].as_array().expect("points").iter().map(|v| v.as_array().expect("point").iter().filter_map(Value::as_f64).collect()).collect()
 }
@@ -81,8 +78,11 @@ fn moves_before_the_drag_threshold_reach_the_stroke() {
     button(&mut h, 60.0, 50.0, false);
     h.run_steps(2);
     let xs: Vec<f64> = committed_points(&h).iter().map(|p| p[0]).collect();
-    for x in [21.0, 22.0, 23.0] {
-        assert!(xs.iter().any(|v| (v - x).abs() < 0.01), "the move to {x} is part of the stroke: {xs:?}");
+    let press = *xs.first().expect("the stroke starts at its press");
+    // Native mouse dabs use screen-pixel centres. Travel from the press, including every
+    // pre-threshold move, is independent of that shared placement offset (#18236).
+    for travel in [1.0, 2.0, 3.0] {
+        assert!(xs.iter().any(|v| (v - press - travel).abs() < 0.01), "the move {travel} pixels from the press is part of the stroke: {xs:?}");
     }
 }
 
@@ -104,14 +104,19 @@ fn stroke_points_carry_increasing_times_from_zero() {
     assert!(times.last().copied().unwrap_or(0.0) > 0.0, "time advances over the frames: {times:?}");
 }
 
-/// Points of the drag in progress after holding the pointer still for a while.
-fn held_points(h: &mut Harness<'static, PhotocraftApp>) -> (usize, usize) {
+/// Points of the live stroke in progress.
+fn live_points(h: &Harness<'static, Box<PhotocraftApp>>) -> usize {
+    crate::canvas::paint_tool::stroking(h.state()).map_or(0, |s| s.points.len())
+}
+
+/// Points of the live stroke after holding the pointer still for a while.
+fn held_points(h: &mut Harness<'static, Box<PhotocraftApp>>) -> (usize, usize) {
     move_to(h, 20.0, 50.0);
     button(h, 20.0, 50.0, true);
     move_to(h, 30.0, 50.0);
-    let before = h.state().drag.as_ref().map_or(0, |d| d.points.len());
+    let before = live_points(h);
     h.run_steps(12);
-    let after = h.state().drag.as_ref().map_or(0, |d| d.points.len());
+    let after = live_points(h);
     button(h, 30.0, 50.0, false);
     (before, after)
 }
@@ -130,15 +135,6 @@ fn a_held_plain_brush_adds_nothing() {
     h.state_mut().run("tools.setBrush", json!({"buildUp": false, "smoothing": {"amount": 0.0}})).unwrap();
     let (before, after) = held_points(&mut h);
     assert_eq!(after, before, "nothing changes with time, so nothing is repeated");
-}
-
-#[test]
-fn spread_ms_spaces_a_frames_samples_after_the_last_point() {
-    use crate::canvas::spread_ms;
-    assert_eq!((0..4).map(|k| spread_ms(100.0, 116.0, k, 4)).collect::<Vec<_>>(), vec![104.0, 108.0, 112.0, 116.0]);
-    assert_eq!(spread_ms(116.0, 116.0, 0, 3), 116.0, "a press frame's moves share its time");
-    assert_eq!(spread_ms(120.0, 116.0, 0, 1), 116.0, "a clock that went back never goes below now");
-    assert_eq!(spread_ms(f64::NAN, 116.0, 0, 1), 116.0);
 }
 
 #[test]
@@ -184,7 +180,7 @@ fn the_pressure_curve_shapes_the_committed_stroke() {
 }
 
 /// A Brush whose size follows pen pressure, painting on a new empty layer.
-fn pressure_sized_brush(h: &mut Harness<'static, PhotocraftApp>) {
+fn pressure_sized_brush(h: &mut Harness<'static, Box<PhotocraftApp>>) {
     let app = h.state_mut();
     app.run("layer.new.layer", json!({})).unwrap();
     let brush = json!({"size": 40, "hardness": 1.0, "smoothing": {"amount": 0.0}, "shapeDynamics": {"enabled": true, "size": {"control": "penPressure"}}});
@@ -193,7 +189,7 @@ fn pressure_sized_brush(h: &mut Harness<'static, PhotocraftApp>) {
 }
 
 /// Width in pixels of the paint on the active layer along row `y`.
-fn painted_width(h: &Harness<'static, PhotocraftApp>, y: i32) -> usize {
+fn painted_width(h: &Harness<'static, Box<PhotocraftApp>>, y: i32) -> usize {
     let st = h.state().session.active().expect("a document");
     let s = st.doc.layer(st.active_layer.expect("an active layer")).and_then(|l| l.surface()).expect("a raster layer");
     (0..200).filter(|x| s.rgba(*x, y)[3] > 0.5).count()
@@ -201,7 +197,7 @@ fn painted_width(h: &Harness<'static, PhotocraftApp>, y: i32) -> usize {
 
 /// Press and release at (`x`, 50) in one frame, the pen reporting `samples` (`None`: cleared, as
 /// a lifting pen or a mouse leaves it) before the UI runs: a tap shorter than a frame.
-fn tap(h: &mut Harness<'static, PhotocraftApp>, x: f32, samples: &[Option<f32>]) {
+pub(super) fn tap(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, samples: &[Option<f32>]) {
     use crate::stylus::PenSample;
     move_to(h, x, 50.0);
     for p in samples {
@@ -212,24 +208,6 @@ fn tap(h: &mut Harness<'static, PhotocraftApp>, x: f32, samples: &[Option<f32>])
         h.input_mut().events.push(egui::Event::PointerButton { pos: q, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE });
     }
     h.run_steps(3);
-}
-
-#[test]
-fn a_tap_shorter_than_a_frame_paints_at_the_pens_pressure() {
-    // #1798: the pen lifted (its sample cleared) before the UI ran, so the tap read as a mouse
-    // and painted a full-size dab whatever the pressure.
-    let mut h = harness();
-    pressure_sized_brush(&mut h);
-    tap(&mut h, 50.0, &[Some(0.2), None]);
-    assert!((committed_points(&h)[0][2] - 0.2).abs() < 1e-3, "{:?}", committed_points(&h));
-    tap(&mut h, 150.0, &[Some(0.9), None]);
-    assert!((committed_points(&h)[0][2] - 0.9).abs() < 1e-3, "{:?}", committed_points(&h));
-    let st = h.state().session.active().unwrap();
-    let s = st.doc.layer(st.active_layer.unwrap()).and_then(|l| l.surface()).unwrap();
-    let width = |x0: i32, x1: i32| (x0..x1).filter(|x| s.rgba(*x, 50)[3] > 0.5).count() as f64;
-    let (light, firm) = (width(0, 100), width(100, 200));
-    assert!((light / 40.0 - 0.2).abs() < 0.1, "a light tap is a small dab: {light} px");
-    assert!((firm / 40.0 - 0.9).abs() < 0.1, "a firm tap is a large dab: {firm} px");
 }
 
 #[test]
@@ -298,4 +276,297 @@ fn a_stroke_ends_at_the_last_pressure_the_pen_drew_with() {
         let pts = committed_points(&h);
         assert!(pts.iter().all(|p| (p[2] - 0.4).abs() < 1e-3), "lift {lift:?}: no full or zero pressure dab at the end: {pts:?}");
     }
+}
+
+#[test]
+fn releasing_a_stroke_commits_the_live_pixels_and_replays_identically() {
+    let mut h = harness();
+    h.state_mut().run("tools.setBrush", json!({"brush": {"size": 14, "hardness": 0.2}, "smoothing": {"amount": 0.3}})).unwrap();
+    move_to(&mut h, 20.0, 50.0);
+    button(&mut h, 20.0, 50.0, true);
+    for (x, y) in [(40.0, 30.0), (70.0, 60.0), (110.0, 40.0), (150.0, 70.0)] {
+        move_to(&mut h, x, y);
+    }
+    button(&mut h, 150.0, 70.0, false);
+    h.run_steps(2);
+    let app = h.state();
+    let st = app.session.active().unwrap();
+    let committed = app.committed_stroke.as_ref().expect("the commit took the live stroke's pixels");
+    assert_eq!((committed.doc, committed.revision), (st.doc.id, st.revision));
+    // Replaying the journaled command from scratch gives the same pixels.
+    let (_, p) = app.session.journal.iter().rev().find(|(id, _)| id == "paint.stroke").cloned().unwrap();
+    let mut fresh = photocraft_engine::Session::new();
+    fresh.execute("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
+    fresh.execute("tools.setBrush", json!({"brush": {"size": 14, "hardness": 0.2}, "smoothing": {"amount": 0.3}})).unwrap();
+    fresh.execute("paint.stroke", p).unwrap();
+    let a = photocraft_compose::render(&st.doc, st.doc.bounds());
+    let b = photocraft_compose::render(&fresh.active().unwrap().doc, st.doc.bounds());
+    assert_eq!(a.px.len(), b.px.len());
+    assert!(a.px.iter().zip(&b.px).all(|(x, y)| x == y), "live commit and replay differ");
+}
+
+#[test]
+fn a_committed_stroke_refreshes_only_what_each_cache_had_not_shown() {
+    use crate::canvas::CommittedStroke;
+    let r = |x: i32| photocraft_geom::Rect::new(x, 0, x + 10, 10);
+    let c = CommittedStroke::for_test(100, vec![r(0), r(20), r(40)]);
+    assert_eq!(c.since(103), Some(photocraft_geom::Rect::EMPTY), "showed the last step: nothing");
+    assert_eq!(c.since(102), Some(r(40)), "one step behind: that step");
+    assert_eq!(c.since(0), Some(r(0).union(&r(20)).union(&r(40))), "never showed the stroke: all of it");
+    assert_eq!(c.since(99), None, "not a key of this stroke");
+}
+
+/// A stroke that grows a layer with a Gradient Overlay lays the one gradient out again over the
+/// whole layer (#4053): the canvas, which already showed the live stroke, still repaints where
+/// the earlier strokes are, not just the new stroke's own pixels (it repainted nothing, leaving
+/// one gradient per stroke).
+#[test]
+fn a_committed_stroke_repaints_a_gradient_overlay_over_the_whole_layer() {
+    let mut h = harness();
+    h.state_mut().run("layer.new.layer", json!({})).unwrap();
+    h.state_mut().run("layer.layerStyle.gradientOverlay", json!({"from": "#ff0000", "to": "#0000ff", "angle": 0})).unwrap();
+    h.state_mut().run("tools.setBrush", json!({"brush": {"size": 10, "hardness": 1.0}})).unwrap();
+    let drag = |h: &mut Harness<'static, Box<PhotocraftApp>>, pts: &[(f32, f32)]| {
+        move_to(h, pts[0].0, pts[0].1);
+        button(h, pts[0].0, pts[0].1, true);
+        for (x, y) in &pts[1..] {
+            move_to(h, *x, *y);
+        }
+        let (x, y) = pts[pts.len() - 1];
+        button(h, x, y, false);
+        h.run_steps(2);
+    };
+    drag(&mut h, &[(20.0, 20.0), (30.0, 25.0), (40.0, 30.0)]);
+    drag(&mut h, &[(150.0, 60.0), (160.0, 70.0), (170.0, 80.0)]);
+    let app = h.state();
+    let idx = app.session.active_index().unwrap();
+    let st = app.session.active().unwrap();
+    let c = app.committed_stroke.as_ref().expect("the commit took the live stroke's pixels");
+    assert_eq!(c.revision, st.revision);
+    // A cache that showed the live stroke's last step.
+    let missed = crate::canvas::damage_since(app, idx, (st.revision - 1, c.last_key()), (st.revision, 0), 0, (st.damage_from(), st.last_damage)).unwrap();
+    assert!(missed.contains(25, 25), "the gradient around the first stroke is repainted: {missed:?}");
+}
+
+#[test]
+fn the_stroke_trace_times_each_frame_of_a_stroke_and_ends_on_release() {
+    // The app's hooks around the canvas (`raw_input_hook` starts a frame, `ui` ends it); the
+    // canvas times the live stroke and the release's commit itself.
+    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
+    app.sync_views();
+    app.ui.tool = Tool::Brush;
+    app.stroke_trace.output = crate::stroke_trace::Output::Stderr;
+    let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(900.0, 600.0)).build_ui_state(
+        |ui, app: &mut Box<PhotocraftApp>| {
+            let ctx = ui.ctx().clone();
+            if !ctx.fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
+                return;
+            }
+            let t0 = crate::gpu_canvas::now_ms();
+            let moves = ctx.input(|i| i.raw.events.iter().filter(|e| matches!(e, egui::Event::PointerMoved(_))).count());
+            app.perf.stage.start(t0, moves);
+            app.perf.stage.ui_start(t0, Some(0.004));
+            egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
+            app.finish_frame(&ctx, crate::gpu_canvas::now_ms() - t0);
+        },
+        app,
+    );
+    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    h.run_steps(4);
+    move_to(&mut h, 20.0, 50.0);
+    button(&mut h, 20.0, 50.0, true);
+    for x in [40.0, 60.0, 80.0, 100.0, 120.0] {
+        move_to(&mut h, x, 50.0);
+    }
+    assert!(h.state().stroke_trace.last.is_none(), "the stroke is still being drawn");
+    button(&mut h, 120.0, 50.0, false);
+    h.run_steps(2);
+    let s = h.state().stroke_trace.last.clone().expect("releasing ends the stroke's trace");
+    assert!(s.frames >= 6, "{s:?}");
+    assert!(s.stroke[1] > 0.0 && s.ui[0] >= s.stroke[0], "{s:?}");
+    assert_eq!(s.moves[1], 1.0, "one move per test frame: {s:?}");
+    assert_eq!(s.backend, "", "the app's adapter (none in a test)");
+}
+
+/// A Clone Stamp stroke through the canvas renders the points its commit gets (position and
+/// pressure, no tilt or times), so the commit can take the live pixels; they are what replaying
+/// the journaled command paints.
+#[test]
+fn releasing_a_clone_stamp_stroke_commits_what_a_replay_paints() {
+    let setup = |run: &mut dyn FnMut(&str, Value)| {
+        // The whole tip that differs from the default brush, as a replay starts from that.
+        run("tools.setBrush", json!({"brush": {"size": 16, "hardness": 0.4, "spacing": 0.25, "smoothing": {"amount": 0.0}}}));
+        run("paint.stroke", json!({"points": [[10, 20], [190, 80]], "size": 30, "hardness": 0.5, "color": "#2060c0"}));
+        run("cloneSource.set", json!({"source": [40, 30]}));
+    };
+    let mut h = harness();
+    // Picked first, so the brush set above is the Clone Stamp's own.
+    h.state_mut().ui.tool = Tool::CloneStamp;
+    // The harness draws no app frame, which is where the tool's own brush takes over the session's.
+    crate::paint_mouse::sync_tool_brush(h.state_mut());
+    h.run_steps(1);
+    setup(&mut |id, p| {
+        h.state_mut().run(id, p).unwrap();
+    });
+    move_to(&mut h, 60.0, 50.0);
+    button(&mut h, 60.0, 50.0, true);
+    for (x, y) in [(80.0, 40.0), (110.0, 60.0), (140.0, 45.0), (170.0, 65.0)] {
+        move_to(&mut h, x, y);
+    }
+    let shown = crate::canvas::live_retouch_points(h.state()).expect("a live Clone Stamp stroke");
+    button(&mut h, 170.0, 65.0, false);
+    h.run_steps(2);
+    let app = h.state();
+    let (_, p) = app.session.journal.iter().rev().find(|(id, _)| id == "paint.cloneStamp").cloned().expect("a committed Clone Stamp stroke");
+    let committed: Vec<_> = p["points"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|q| photocraft_engine::paint::StrokePoint::new(q[0].as_f64().unwrap(), q[1].as_f64().unwrap(), q[2].as_f64().unwrap() as f32))
+        .collect();
+    assert!(shown.len() > 1 && committed.starts_with(&shown), "live {shown:?} vs committed {committed:?}");
+    let mut fresh = photocraft_engine::Session::new();
+    fresh.execute("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
+    setup(&mut |id, p| {
+        fresh.execute(id, p).unwrap();
+    });
+    fresh.execute("paint.cloneStamp", p).unwrap();
+    let st = app.session.active().unwrap();
+    let a = photocraft_compose::render(&st.doc, st.doc.bounds());
+    let b = photocraft_compose::render(&fresh.active().unwrap().doc, st.doc.bounds());
+    assert_eq!(a.px.len(), b.px.len());
+    assert!(a.px.iter().zip(&b.px).all(|(x, y)| x == y), "live commit and replay differ");
+}
+
+/// A Blur, Smudge or Dodge stroke through the canvas: releasing it commits the pixels its live
+/// stroke drew (`Session::offer_live_dab`), which are what replaying the journaled command paints.
+#[test]
+fn releasing_a_sequential_dab_stroke_commits_what_a_replay_paints() {
+    for (tool, cmd) in [(Tool::Blur, "paint.blur"), (Tool::Smudge, "paint.smudge"), (Tool::Dodge, "paint.dodge")] {
+        let setup = |run: &mut dyn FnMut(&str, Value)| {
+            run("tools.setBrush", json!({"brush": {"size": 24, "hardness": 0.2}}));
+            run("paint.stroke", json!({"points": [[10, 20], [190, 80]], "size": 30, "hardness": 0.5, "color": "#2060c0"}));
+        };
+        let mut h = harness();
+        setup(&mut |id, p| {
+            h.state_mut().run(id, p).unwrap();
+        });
+        h.state_mut().ui.tool = tool;
+        crate::paint_mouse::sync_tool_brush(h.state_mut());
+        h.run_steps(1);
+        // A tool with its own starting tip (Dodge, #12684) paints with that, not the setup's
+        // brush: give it the setup's tip, as the replay below has.
+        h.state_mut().run("tools.setBrush", json!({"brush": {"size": 24, "hardness": 0.2, "spacing": 0.1}})).unwrap();
+        move_to(&mut h, 40.0, 30.0);
+        button(&mut h, 40.0, 30.0, true);
+        for (x, y) in [(70.0, 40.0), (100.0, 55.0), (130.0, 50.0), (160.0, 70.0)] {
+            move_to(&mut h, x, y);
+        }
+        assert!(h.state().live_stroke.is_some(), "{cmd}: a live stroke");
+        h.state_mut().retouch_from_live = false;
+        button(&mut h, 160.0, 70.0, false);
+        h.run_steps(2);
+        let app = h.state();
+        assert!(app.retouch_from_live, "{cmd}: the release took the live pixels instead of rendering the stroke again");
+        let (_, p) = app.session.journal.iter().rev().find(|(id, _)| id == cmd).cloned().expect("a committed stroke");
+        let mut fresh = photocraft_engine::Session::new();
+        fresh.execute("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
+        setup(&mut |id, p| {
+            fresh.execute(id, p).unwrap();
+        });
+        let replayed = fresh.execute(cmd, p).unwrap();
+        assert!(replayed.get("fromLive").is_none());
+        let st = app.session.active().unwrap();
+        let a = photocraft_compose::render(&st.doc, st.doc.bounds());
+        let b = photocraft_compose::render(&fresh.active().unwrap().doc, st.doc.bounds());
+        assert_eq!(a.px.len(), b.px.len());
+        assert!(a.px.iter().zip(&b.px).all(|(x, y)| x == y), "{cmd}: live commit and replay differ");
+    }
+}
+
+/// A ⇧-click Dodge line isn't smoothed (#11887): its live preview and its commit both send
+/// `smoothing: 0`, so the release still takes the pixels the preview drew.
+#[test]
+fn a_shift_click_dodge_line_commits_its_live_pixels_unsmoothed() {
+    let mut h = harness();
+    h.state_mut().run("paint.stroke", json!({"points": [[10, 20], [190, 80]], "size": 30, "color": "#2060c0"})).unwrap();
+    h.state_mut().ui.tool = Tool::Dodge;
+    crate::paint_mouse::sync_tool_brush(h.state_mut());
+    h.run_steps(1);
+    h.state_mut().run("tools.setBrush", json!({"brush": {"size": 12, "smoothing": {"amount": 0.6, "catchUpOnEnd": false}}})).unwrap();
+    move_to(&mut h, 40.0, 30.0);
+    button(&mut h, 40.0, 30.0, true);
+    move_to(&mut h, 100.0, 50.0);
+    button(&mut h, 100.0, 50.0, false);
+    h.run_steps(2);
+    let shift = |h: &mut Harness<'static, Box<PhotocraftApp>>, pressed: bool| {
+        let pos = screen(h, 160.0, 70.0);
+        h.event(egui::Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::SHIFT });
+        h.run_steps(1);
+    };
+    h.event(egui::Event::ModifiersChanged(Modifiers::SHIFT));
+    move_to(&mut h, 160.0, 70.0);
+    shift(&mut h, true);
+    assert!(h.state().live_stroke.is_some(), "a live line");
+    h.state_mut().retouch_from_live = false;
+    shift(&mut h, false);
+    h.run_steps(2);
+    let app = h.state();
+    let (_, p) = app.session.journal.iter().rev().find(|(id, _)| id == "paint.dodge").cloned().expect("a committed line");
+    let ends: Vec<[f64; 2]> = p["points"].as_array().unwrap().iter().map(|q| [q[0].as_f64().unwrap(), q[1].as_f64().unwrap()]).collect();
+    assert_eq!(ends, vec![[100.0, 50.0], [160.0, 70.0]]);
+    assert_eq!(p["smoothing"], json!(false));
+    assert!(app.retouch_from_live, "the release took the live pixels instead of rendering the line again");
+    assert_eq!(app.session.tools.brush.smoothing.amount, 0.6);
+}
+
+/// A fast Smudge drag with Spacing unchecked spreads dabs by pointer speed (leaving gaps between
+/// dabs, unlike Spacing checked), commits its live preview, and replays identically (#23527).
+#[test]
+fn smudge_with_spacing_off_spreads_dabs_on_a_fast_canvas_drag() {
+    let run = |spacing_enabled: bool| {
+        let mut h = harness_with_dt(Some(1.0 / 60.0));
+        h.state_mut().run("paint.stroke", json!({"points": [[0, 50], [32, 50]], "size": 40, "hardness": 100, "color": "#ff0000"})).unwrap();
+        h.state_mut().ui.tool = Tool::Smudge;
+        crate::paint_mouse::sync_tool_brush(h.state_mut());
+        h.run_steps(1);
+        h.state_mut().ui.tool_options.strength = 100.0;
+        let brush_cfg = json!({"brush": {"size": 12, "hardness": 1.0, "spacing": 0.1, "spacingEnabled": spacing_enabled, "smoothing": {"amount": 0.0}}});
+        h.state_mut().run("tools.setBrush", brush_cfg.clone()).unwrap();
+        move_to(&mut h, 16.0, 50.0);
+        button(&mut h, 16.0, 50.0, true);
+        // Fast 60 fps drag (80 px per 16.7 ms frame) so Spacing-off leaves gaps between 12 px dabs.
+        for x in [96.0, 176.0] {
+            move_to(&mut h, x, 50.0);
+        }
+        h.state_mut().retouch_from_live = false;
+        button(&mut h, 176.0, 50.0, false);
+        h.run_steps(2);
+        let app = h.state();
+        assert!(app.retouch_from_live, "spacing_enabled={spacing_enabled}: took live preview");
+        let (_, p) = app.session.journal.iter().rev().find(|(id, _)| id == "paint.smudge").cloned().expect("committed paint.smudge");
+        let times: Vec<f64> = p["points"].as_array().unwrap().iter().filter_map(|q| q.get(6).and_then(Value::as_f64)).collect();
+        if spacing_enabled {
+            assert!(times.is_empty(), "Spacing-on Smudge keeps untimed points: {times:?}");
+        } else {
+            assert!(times.len() >= 3 && times[0] == 0.0 && *times.last().unwrap_or(&0.0) > 0.0, "committed Spacing-off Smudge points carry times: {times:?}");
+        }
+        let st = app.session.active().unwrap();
+        let rendered = photocraft_compose::render(&st.doc, st.doc.bounds());
+        let mut fresh = photocraft_engine::Session::new();
+        fresh.execute("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
+        fresh.execute("paint.stroke", json!({"points": [[0, 50], [32, 50]], "size": 40, "hardness": 100, "color": "#ff0000"})).unwrap();
+        fresh.execute("tools.setBrush", brush_cfg).unwrap();
+        fresh.execute("paint.smudge", p).unwrap();
+        let replayed = photocraft_compose::render(&fresh.active().unwrap().doc, st.doc.bounds());
+        assert_eq!(rendered.px, replayed.px, "spacing_enabled={spacing_enabled}: live commit and replay match");
+        // Count how many columns along y = 50 in x = 40..170 received smudged red (green dropped below white).
+        (40..170).filter(|&x| rendered.px[50 * 200 + x][1] < 0.9).count()
+    };
+
+    let off_cols = run(false);
+    let on_cols = run(true);
+    assert!(on_cols > 100, "Spacing on smears continuously across the span: {on_cols}");
+    assert!(off_cols < on_cols / 2, "Spacing off leaves gaps on a fast drag: off={off_cols} vs on={on_cols}");
 }

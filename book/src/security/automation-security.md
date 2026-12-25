@@ -7,10 +7,15 @@ Automation is a privilege boundary because requests can cause filesystem access,
 - Desktop control binds to `127.0.0.1` and uses one JSON request/reply per line.
 - Headless TCP refuses a successfully bound non-loopback address.
 - Every desktop-control and headless-TCP connection must authenticate with a 256-bit bearer token before method dispatch.
-- Encoded request lines are limited to 1 MiB on desktop and headless TCP and on the headless
-  JSON-lines stdio server (`photocraft-cli serve`). MCP over stdio has no request-byte cap: the
-  MCP SDK reads its own lines, and only MCP tool results are size-checked. Active TCP connections
-  are limited to 16, and headless/MCP batches to 256 steps.
+- Encoded request lines are limited to 1 MiB on desktop and headless TCP, the headless
+  JSON-lines stdio server (`photocraft-cli serve`), and MCP stdio. The MCP line limit is
+  enforced before rmcp's line buffer; an oversized MCP line closes that stdio session because
+  its request ID cannot safely be parsed. Active TCP connections are limited to 16, and
+  headless/MCP batches to 256 steps.
+- Capability-scoped automation file opens read in chunks without reserving from the file's
+  metadata length. A read rejects data beyond the length observed on the opened file, so growth
+  after the metadata check cannot expand the read. Large PSB files have no fixed automation file
+  size ceiling; their materialized bytes and decoded document still require available memory.
 - JSON-lines replies and encoded MCP tool results are limited to 8 MiB; retained batch replies
   have an aggregate budget and stop later steps when exhausted. The headless stdio JSON-lines
   transport enforces the same request/reply ceilings as TCP.
@@ -19,23 +24,43 @@ Automation is a privilege boundary because requests can cause filesystem access,
   PNGs are limited to 5 MiB before base64 encoding or file writes. Trusted-local CLI rendering
   retains its existing behavior.
 - The MCP bridge bounds incoming replies and does not retry an operation after an oversized
-  reply. Screenshots are decoded under separate dimension, pixel, and allocation ceilings before
+  reply. Edits are never automatically resent after a transport failure (#1007); the server's
+  pure-read tools opt into a single retry on a fresh connection, which applies nothing.
+  Screenshots are decoded under separate dimension, pixel, and allocation ceilings before
   downscaling; the 5 MiB PNG limit applies to the returned image.
 - MCP normally uses stdio and can optionally bridge to loopback control TCP.
+- ArtCraft Launcher › Settings › AI agents (off by default; one switch for every Craft app) opens that loopback
+  listener without launch flags. Its token is kept in a user-only file in the settings folder
+  (`agent-control.token`) and stays the same across restarts and port changes: restarting does
+  not revoke it. To revoke an exposed token, delete that file; the next start creates a new one.
+  The published `agent-connection.json` holds the port and the token file's path, never the
+  token. `photocraft-cli mcp` authenticates with the challenge handshake, so the token
+  itself is never sent: the listener must first prove it holds the token, and a stale file whose
+  port another program took fails that check before the client reveals anything.
 - The bridge and UI request paths use timeouts.
 - Engine commands are expected to reject invalid parameters without panicking.
 - Remote filesystem methods use separately granted read and write directory capabilities.
 - A save without a `path` (MCP `doc_save`, `serve` `doc.save`, the control channel's `app.save`)
   writes back only to the document's own PSD, PSB or `.pcraft` file in its own format; any other
   save needs an explicit `path`, so automation never flattens or converts over the file it opened.
-- Automation paths must be relative beneath the applicable root. Absolute paths, parent
-  traversal, alternate separators, Windows device names, malformed components, and link escapes
-  are rejected before file effects.
+- Automation paths may be relative or absolute beneath the canonical or configured spelling of
+  the applicable granted root. Absolute paths outside that root are rejected. Accepted absolute
+  paths are translated to relative paths and resolved through the held directory capability.
+  Relative requests reject empty or `.` components and alternate separators. Absolute requests
+  are split into native path components before checking the root-relative remainder, so repeated
+  separators and interior `.` components are normalized. Both forms reject parent traversal in
+  the remainder, disallowed component names and link escapes before file effects.
 - Engine commands that still use ambient paths fail closed at the automation boundary. Synthetic
   UI input reaches the same command policy, and automation-triggered file hooks do not run
   user-configured script-event paths. The policy also covers every command a command runs on its
   own behalf (an action's steps, `file.automate.conditionalModeChange` running `image.mode.*`), so
   an allowed command can't reach a denied one.
+- A desktop session's Color Settings may name `.icc` files. Image › Mode conversions under
+  automation refuse to fall back to such a working space (no `profile`, or `working`/`default`)
+  before reading it, as does an Indexed Color `foreground`/`background` matte (a working-RGB
+  colour), and likewise when an untagged document would be taken in such a working space as its
+  source (assign a built-in profile first); built-in profiles and conversions without a profile
+  (Bitmap, Indexed Color with any other matte, Duotone, Multichannel, bit depth) run.
 - `prefs.set` applies the engine's dotted-path normalization before checking for filesystem-bearing
   preference sections, including paths with leading or repeated dots. It refuses whole-preferences
   updates and those sections; individual safe preference keys remain available.
@@ -47,12 +72,15 @@ Automation is a privilege boundary because requests can cause filesystem access,
 - no general per-client or per-tool capability model beyond filesystem read/write authority;
 - no automated bulk apply of the Preferences dialog; agents can change individual safe keys with
   `prefs.set`;
-- no explicit JSON-depth policy, aggregate document/session-memory accounting, compositor
-  scratch-space accounting, or command-duration/cancellation budget;
+- no application-specific JSON-depth policy (serde_json's parser has its default finite recursion
+  limit), aggregate document/session-memory accounting, compositor scratch-space accounting,
+  or command-duration/cancellation budget;
 - one thread per accepted TCP connection;
 - no structured security audit event stream;
-- desktop screenshot capture/encoding and document import/export have no automation-specific
-  operation budgets; the desktop transport limits replies after their creation;
+- desktop screenshots are admission-bounded (4 outstanding requests, 128 MiB per image, 256 MiB
+  aggregate, 8 s deadline), which is far above the 8 MiB JSON reply cap; document import/export
+  have no automation-specific operation budgets, and the desktop transport limits replies after
+  their creation;
 - expensive engine commands are not charged to a session budget.
 
 Reply rejection can happen after a command has changed state. Such errors report that the
