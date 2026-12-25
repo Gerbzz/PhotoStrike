@@ -16,6 +16,7 @@ pub const COMMAND: &str = "edit.customizeSaveFormats";
 /// Windows adds the selected type's extension to a name whose extension isn't one of the type's,
 /// so `art.psb` typed under the PSD type would come back as `art.psb.psd`.
 pub const SAVE_FILTERS: &[(&str, &[&str])] = &[
+    ("PhotoStrike", &["pstrike"]),
     ("PSD Document", &["psd", "psb"]),
     ("PSB Large Document", &["psb"]),
     ("PhotoCraft", &["pcraft"]),

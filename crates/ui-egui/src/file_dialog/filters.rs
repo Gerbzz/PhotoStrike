@@ -10,11 +10,11 @@ use photocraft_color::{ColorMode, SampleType};
 /// EPS, and Photoshop brushes (.abr), gradients (.grd), layer styles (.asl), patterns (.pat), swatches (.aco, .act, .ase) and
 /// keyboard shortcut sets (.kys), which go to the preset libraries and Edit › Keyboard Shortcuts.
 pub(super) const OPEN_EXTS: &[&str] = &[
-    "pcraft", "pdn", "ora", "xcf", "xcfgz", "gz", "kra", "krz", "psd", "psb", "psdt", "png", "jpg", "jpeg", "tif", "tiff", "tx", "webp", "gif", "bmp", "dib",
-    "tga", "ico", "qoi", "exr", "hdr", "pbm", "pgm", "ppm", "pnm", "pam", "pfm", "pcx", "dds", "xpm", "fits", "fit", "fts", "dpx", "cin", "dcm", "dicom",
-    "dc3", "iff", "lbm", "ilbm", "heic", "heif", "hif", "dng", "cr2", "cr3", "nef", "nrw", "arw", "pef", "orf", "rw2", "raf", "abr", "grd", "asl", "svg",
-    "svgz", "aco", "act", "ase", "kys", "af", "afdesign", "afphoto", "afpub", "raw", "eps", "apng", "jpe", "jfif", "icb", "vda", "vst", "sr2", "3fr", "fff",
-    "pat", "jp2", "j2k", "j2c", "jpf", "jpx", "jls", "pdf",
+    "pstrike", "pcraft", "pdn", "ora", "xcf", "xcfgz", "gz", "kra", "krz", "psd", "psb", "psdt", "png", "jpg", "jpeg", "tif", "tiff", "tx", "webp", "gif",
+    "bmp", "dib", "tga", "ico", "qoi", "exr", "hdr", "pbm", "pgm", "ppm", "pnm", "pam", "pfm", "pcx", "dds", "xpm", "fits", "fit", "fts", "dpx", "cin", "dcm",
+    "dicom", "dc3", "iff", "lbm", "ilbm", "heic", "heif", "hif", "dng", "cr2", "cr3", "nef", "nrw", "arw", "pef", "orf", "rw2", "raf", "abr", "grd", "asl",
+    "svg", "svgz", "aco", "act", "ase", "kys", "af", "afdesign", "afphoto", "afpub", "raw", "eps", "apng", "jpe", "jfif", "icb", "vda", "vst", "sr2", "3fr",
+    "fff", "pat", "jp2", "j2k", "j2c", "jpf", "jpx", "jls", "pdf",
 ];
 const SVG_EXTS: &[&str] = &["svg", "svgz"];
 
@@ -24,6 +24,7 @@ const SVG_EXTS: &[&str] = &["svg", "svgz"];
 /// [`OPEN_EXTS`]. An explicit SVG filter also keeps vector artwork discoverable when a native
 /// picker defaults to another filter.
 pub(super) const OPEN_FILTERS: &[(&str, &[&str])] = &[
+    ("PhotoStrike", &["pstrike"]),
     ("Photoshop", &["psd", "psdt"]),
     ("Large Document Format", &["psb"]),
     ("PhotoCraft", &["pcraft"]),
@@ -97,13 +98,13 @@ impl SaveCopyFormats {
             Self::Rgb8 => !matches!(ext, "cin" | "exr" | "hdr"),
             // JPEG XL can read floats, but its writer reduces them to integer samples.
             Self::Rgb32 => {
-                matches!(ext, "psd" | "psb" | "pcraft")
+                matches!(ext, "psd" | "psb" | "pstrike" | "pcraft")
                     || photocraft_codecs::from_extension(ext).is_some_and(|format| {
                         let caps = format.caps();
                         caps.write && caps.depths.contains(&photocraft_codecs::SampleType::F32) && caps.layouts.iter().any(|layout| layout.is_rgb())
                     })
             }
-            Self::Cmyk8 => matches!(ext, "psd" | "psb" | "pcraft" | "jpg" | "pdf" | "tif"),
+            Self::Cmyk8 => matches!(ext, "psd" | "psb" | "pstrike" | "pcraft" | "jpg" | "pdf" | "tif"),
         }
     }
 

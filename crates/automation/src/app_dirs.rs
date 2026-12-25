@@ -17,9 +17,9 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 /// Files beside the executable that switch on portable mode (either one; contents are ignored).
-pub const PORTABLE_MARKERS: [&str; 2] = ["portable.txt", "PhotoCraft.portable"];
+pub const PORTABLE_MARKERS: [&str; 2] = ["portable.txt", "PhotoStrike.portable"];
 /// The data folder created beside the executable in portable mode.
-pub const PORTABLE_DATA_DIR: &str = "PhotoCraftData";
+pub const PORTABLE_DATA_DIR: &str = "PhotoStrikeData";
 
 /// How [`DataDir::dir`] was chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,7 +44,7 @@ pub struct DataDir {
 
 /// Resolve the data directory from the environment (`env`) and the executable's folder.
 pub fn resolve(env: impl Fn(&str) -> Option<OsString>, exe_dir: Option<&Path>) -> DataDir {
-    if let Some(d) = env("PHOTOCRAFT_CONFIG_DIR").filter(|d| !d.is_empty()) {
+    if let Some(d) = env("PHOTOSTRIKE_CONFIG_DIR").or_else(|| env("PHOTOCRAFT_CONFIG_DIR")).filter(|d| !d.is_empty()) {
         return DataDir { dir: Some(PathBuf::from(d)), mode: Mode::Override, warning: None };
     }
     let platform = platform_dir(&env);
@@ -67,14 +67,14 @@ pub fn resolve(env: impl Fn(&str) -> Option<OsString>, exe_dir: Option<&Path>) -
 pub fn platform_dir(env: &impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     let home = env("HOME").filter(|h| !h.is_empty()).map(PathBuf::from);
     if cfg!(target_os = "macos") {
-        return home.map(|h| h.join("Library/Application Support/Photocraft"));
+        return home.map(|h| h.join("Library/Application Support/PhotoStrike"));
     }
     if cfg!(windows) {
-        return env("APPDATA").filter(|a| !a.is_empty()).map(|a| PathBuf::from(a).join("Photocraft"));
+        return env("APPDATA").filter(|a| !a.is_empty()).map(|a| PathBuf::from(a).join("PhotoStrike"));
     }
     // XDG requires absolute paths. With Windows handled above, a root is sufficient,
     // including on wasm where is_absolute does not recognize rooted paths.
-    env("XDG_CONFIG_HOME").map(PathBuf::from).filter(|x| x.has_root()).or_else(|| home.map(|h| h.join(".config"))).map(|c| c.join("photocraft"))
+    env("XDG_CONFIG_HOME").map(PathBuf::from).filter(|x| x.has_root()).or_else(|| home.map(|h| h.join(".config"))).map(|c| c.join("photostrike"))
 }
 
 /// The first portable marker file in `exe_dir`, if any.
@@ -122,7 +122,7 @@ mod tests {
     #[test]
     fn relative_xdg_config_home_is_ignored() {
         for xdg in ["relative/config", ".", "~/config"] {
-            for (home, expected) in [(Some("/home/test"), Some("/home/test/.config/photocraft")), (None, None), (Some(""), None)] {
+            for (home, expected) in [(Some("/home/test"), Some("/home/test/.config/photostrike")), (None, None), (Some(""), None)] {
                 let env = |key: &str| {
                     match key {
                         "HOME" => home,
@@ -139,10 +139,10 @@ mod tests {
     #[test]
     fn absolute_and_default_xdg_config_home_still_work() {
         for (xdg, home, expected) in [
-            (Some("/config"), Some("/home/test"), Some("/config/photocraft")),
-            (Some("/config"), None, Some("/config/photocraft")),
-            (None, Some("/home/test"), Some("/home/test/.config/photocraft")),
-            (Some(""), Some("/home/test"), Some("/home/test/.config/photocraft")),
+            (Some("/config"), Some("/home/test"), Some("/config/photostrike")),
+            (Some("/config"), None, Some("/config/photostrike")),
+            (None, Some("/home/test"), Some("/home/test/.config/photostrike")),
+            (Some(""), Some("/home/test"), Some("/home/test/.config/photostrike")),
             (None, None, None),
             (Some(""), None, None),
         ] {

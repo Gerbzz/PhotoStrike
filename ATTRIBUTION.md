@@ -2,9 +2,12 @@
 
 Every non-code asset in this repository, with its author, source and license. PhotoCraft's own
 code and original assets are MIT OR Apache-2.0 (see [`LICENSE-MIT`](LICENSE-MIT),
-[`LICENSE-APACHE`](LICENSE-APACHE) and [`NOTICE`](NOTICE)). When you add an asset, add a row here
-in the same change; third-party assets must be permissively licensed and keep their license file
-next to them.
+[`LICENSE-APACHE`](LICENSE-APACHE) and [`NOTICE`](NOTICE)). PhotoStrike first-party branding
+assets under `assets/branding/` and `docs/branding/` are retained under separate provenance (see
+[`SOURCE_SCOPE.md`](SOURCE_SCOPE.md) and [`assets/branding/README.md`](assets/branding/README.md)).
+Upstream ArtCraft trademark marks (`docs/brand/`) and PhotoCraft app icons (`assets/app-icon/`)
+are omitted from this PhotoStrike tree. When you add an asset, add a row here in the same change;
+third-party assets must be permissively licensed and keep their license file next to them.
 
 ## Bundled in the app
 

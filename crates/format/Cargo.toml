@@ -3,7 +3,6 @@ name = "photocraft-format"
 description = "Native .pcraft document bundle: manifest + content-addressed zstd tiles"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
 rust-version.workspace = true
 
 [lints]

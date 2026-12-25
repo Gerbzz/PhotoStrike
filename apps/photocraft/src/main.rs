@@ -119,8 +119,8 @@ fn automation_workspace_for_profile(
     automation_workspace_in(flags, prefs, default.as_deref())
 }
 
-/// The app's name in its default agent folder, `Documents/ArtCraft/Agents/PhotoCraft`.
-const AGENT_APP_NAME: &str = "PhotoCraft";
+/// The app's name in its default agent folder.
+const AGENT_APP_NAME: &str = "PhotoStrike";
 
 /// The default agent folder of this launch's profile, as [`automation_workspace`] uses it; `None`
 /// when it can't be had.
@@ -545,7 +545,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     let argv: Vec<_> = std::env::args_os().skip(1).collect();
     if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && build_flavor::version_query(&argv) {
         use std::io::Write as _;
-        let _ = writeln!(std::io::stdout(), "PhotoCraft {}", build_flavor::version(build_flavor::COMPILED, env!("PHOTOCRAFT_BUILT_VERSION")));
+        let _ = writeln!(std::io::stdout(), "PhotoStrike {}", build_flavor::version(build_flavor::COMPILED, env!("PHOTOCRAFT_BUILT_VERSION")));
         return None;
     }
     let spec = launch_profile::profile_spec();
@@ -558,7 +558,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     // --version`: answered before process identity, IPC or any window.
     if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && early.is_version_query() {
         use std::io::Write as _;
-        let _ = writeln!(std::io::stdout(), "PhotoCraft {}", build_flavor::version(build_flavor::COMPILED, env!("PHOTOCRAFT_BUILT_VERSION")));
+        let _ = writeln!(std::io::stdout(), "PhotoStrike {}", build_flavor::version(build_flavor::COMPILED, env!("PHOTOCRAFT_BUILT_VERSION")));
         return None;
     }
     if let Err(error) = initialize_nightly_process_identity() {
@@ -588,11 +588,12 @@ fn main() -> eframe::Result {
     let logger = logging::install();
     crash_guard::install_hook();
     #[cfg(not(target_arch = "wasm32"))]
-    if !launch_profile::current().is_nightly()
+    if !photocraft_ui_egui::updates_ui::disable_updates()
+        && !launch_profile::current().is_nightly()
         && let Some(done) = craft_update::self_update::finish(&photocraft_ui_egui::UPDATE_APP, &std::env::args_os().skip(1).collect::<Vec<_>>())
     {
         if let Err(e) = done {
-            eprintln!("PhotoCraft update helper failed: {e}");
+            eprintln!("PhotoStrike update helper failed: {e}");
             std::process::exit(1);
         }
         return Ok(());

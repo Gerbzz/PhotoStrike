@@ -36,13 +36,22 @@ fn stable_updater<T>(identity: Option<crate::os_window::LaunchIdentity>, make: i
     identity.is_some_and(crate::os_window::stable_services_for).then(make)
 }
 
+/// PhotoStrike disables upstream ArtCraft auto-update checks and self-update replacement.
+pub const fn disable_updates() -> bool {
+    true
+}
+
 impl Default for Runtime {
     fn default() -> Self {
         Self {
             #[cfg(not(target_arch = "wasm32"))]
-            updater: stable_updater(crate::os_window::selected_identity(), || {
-                craft::update::updater::Updater::new(&crate::UPDATE_APP, photocraft_engine::build_info::VERSION)
-            }),
+            updater: if disable_updates() {
+                None
+            } else {
+                stable_updater(crate::os_window::selected_identity(), || {
+                    craft::update::updater::Updater::new(&crate::UPDATE_APP, photocraft_engine::build_info::VERSION)
+                })
+            },
             #[cfg(not(target_arch = "wasm32"))]
             result_dialog: None,
             #[cfg(not(target_arch = "wasm32"))]
@@ -51,9 +60,12 @@ impl Default for Runtime {
     }
 }
 
-/// Help ▸ Check for Updates: starts a check whose outcome the result window shows.
+/// Help ▸ Check for Updates: disabled in PhotoStrike so upstream ArtCraft release feeds are never queried.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn check(app: &mut PhotocraftApp, _ctx: &egui::Context, _params: Value) -> Result<Value, String> {
+    if disable_updates() {
+        return Err("Automatic update checks are disabled in PhotoStrike".into());
+    }
     let updater = app.updates_rt.updater.as_mut().ok_or_else(|| {
         if crate::os_window::stable_services_allowed() { "Update checks are not available here" } else { "Nightly updates are managed by ArtCraft Launcher" }
     })?;
@@ -134,6 +146,9 @@ pub(crate) fn check(_app: &mut PhotocraftApp, _ctx: &egui::Context, _params: Val
 /// launch), else only the read of the last update's outcome (also once, inside the `Updater`).
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn tick(app: &mut PhotocraftApp) {
+    if disable_updates() {
+        return;
+    }
     use craft::update::updater::Status;
     let Some(updater) = app.updates_rt.updater.as_mut() else { return };
     if app.session.prefs().general.automatically_check_updates {

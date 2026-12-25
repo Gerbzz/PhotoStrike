@@ -310,7 +310,7 @@ impl PhotocraftApp {
         let transparent_jpeg = ext.as_deref().and_then(photocraft_formats::from_extension) == Some(photocraft_formats::Format::Jpeg)
             && plain_raster(&st.doc).is_some_and(|l| !crate::opaque_layer(&st.doc, l));
         let writable = ext.is_some_and(|e| {
-            e == photocraft_format::EXTENSION
+            photocraft_format::is_native_extension(&e)
                 || (matches!(e.as_str(), "psd" | "psb") && holds_psd)
                 || (matches!(e.as_str(), "tif" | "tiff") && holds_psd && photocraft_io::tiff_layers::keeps_layers(&st.doc))
                 || (e == "ora" && holds_ora)
@@ -318,17 +318,17 @@ impl PhotocraftApp {
         });
         let suggested = match source_name {
             Some(p) if st.path.is_some() && mockup_export_loses_editability(&st.doc, p) => {
-                std::path::Path::new(p).with_extension("pcraft").to_string_lossy().into_owned()
+                std::path::Path::new(p).with_extension(photocraft_format::STRIKE_EXTENSION).to_string_lossy().into_owned()
             }
             Some(p) if transparent_jpeg => std::path::Path::new(p).with_extension("png").to_string_lossy().into_owned(),
             Some(p) if writable => p.to_string(),
             p => {
                 let source = p.unwrap_or(&st.doc.name);
                 let ext = match photocraft_engine::file_cmds::extension(source).as_deref() {
-                    Some("pdn") => "pcraft",
-                    _ if !holds_psd => "pcraft",
+                    Some("pdn") => photocraft_format::STRIKE_EXTENSION,
+                    _ if !holds_psd => photocraft_format::STRIKE_EXTENSION,
                     Some("kra" | "krz") => "ora",
-                    _ => "psd",
+                    _ => photocraft_format::STRIKE_EXTENSION,
                 };
                 std::path::Path::new(source).with_extension(ext).to_string_lossy().into_owned()
             }

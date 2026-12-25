@@ -27,14 +27,8 @@ pub fn window_icon() -> egui::IconData {
     }
 }
 
-fn icon_png(flavor: crate::build_flavor::BuildFlavor, macos: bool) -> &'static [u8] {
-    if flavor != crate::build_flavor::BuildFlavor::NightlyV1 {
-        PNG
-    } else if macos {
-        include_bytes!("../../../assets/app-icon/photocraft-nightly-1024.png")
-    } else {
-        include_bytes!("../../../assets/app-icon/photocraft-nightly.png")
-    }
+fn icon_png(_flavor: crate::build_flavor::BuildFlavor, _macos: bool) -> &'static [u8] {
+    PNG
 }
 
 /// Whether the window gets [`window_icon`] at runtime: everywhere except inside a macOS app
@@ -63,51 +57,25 @@ fn in_app_bundle(exe: &std::path::Path) -> bool {
         && name(bundle).is_some_and(|n| n.len() > 4 && n.to_ascii_lowercase().ends_with(".app"))
 }
 
-#[cfg(target_os = "macos")]
-const PNG: &[u8] = include_bytes!("../../../assets/app-icon/photocraft-1024.png");
-#[cfg(not(target_os = "macos"))]
-const PNG: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/ai.storyteller.photocraft.png");
+const PNG: &[u8] = include_bytes!("../../../assets/branding/PhotoStrike-current.png");
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn nightly_uses_each_platforms_distinct_nonblank_native_size_icon() {
+    fn runtime_icon_uses_the_approved_photostrike_png_on_all_flavors() {
         use crate::build_flavor::BuildFlavor;
         assert_eq!(icon_png(BuildFlavor::Stable, true), PNG);
         assert_eq!(icon_png(BuildFlavor::Stable, false), PNG);
-        for (macos, expected_size) in [(false, 256), (true, 1024)] {
-            let nightly = icon_png(BuildFlavor::NightlyV1, macos);
-            assert_ne!(nightly, PNG);
-            let icon = eframe::icon_data::from_png_bytes(nightly).unwrap();
-            assert_eq!((icon.width, icon.height), (expected_size, expected_size));
-            assert!(icon.rgba.chunks(4).any(|pixel| pixel[3] > 0));
-        }
+        assert_eq!(icon_png(BuildFlavor::NightlyV1, true), PNG);
+        assert_eq!(icon_png(BuildFlavor::NightlyV1, false), PNG);
+        let icon = eframe::icon_data::from_png_bytes(PNG).unwrap();
+        assert_eq!((icon.width, icon.height), (512, 512));
+        assert_eq!(icon.rgba[3], 0);
+        assert!(icon.rgba.chunks(4).any(|pixel| pixel[3] > 0));
     }
 
-    #[test]
-    fn nightly_executable_icon_retains_all_six_shell_sizes() {
-        let ico = include_bytes!("../../../assets/app-icon/photocraft-nightly.ico");
-        assert_ne!(ico.as_slice(), ICO);
-        assert_eq!((u16_at(ico, 0), u16_at(ico, 2)), (0, 1));
-        let mut sizes = Vec::new();
-        for i in 0..u16_at(ico, 4) {
-            let entry = 6 + 16 * i;
-            let width = if ico[entry] == 0 { 256 } else { usize::from(ico[entry]) };
-            let height = if ico[entry + 1] == 0 { 256 } else { usize::from(ico[entry + 1]) };
-            assert_eq!(width, height);
-            let image = &ico[u32_at(ico, entry + 12)..][..u32_at(ico, entry + 8)];
-            assert!(image.starts_with(b"\x89PNG\r\n\x1a\n"));
-            let decoded = eframe::icon_data::from_png_bytes(image).unwrap();
-            assert_eq!((decoded.width as usize, decoded.height as usize), (width, height));
-            sizes.push(width);
-        }
-        for expected in [16, 24, 32, 48, 64, 256] {
-            assert!(sizes.contains(&expected), "missing nightly icon size {expected}");
-        }
-    }
-
-    const ICO: &[u8] = include_bytes!("../../../assets/app-icon/photocraft.ico");
+    const ICO: &[u8] = include_bytes!("../../../assets/branding/PhotoStrike-current.ico");
     const WXS: &str = include_str!("../../../packaging/windows/photocraft.wxs");
 
     fn u16_at(b: &[u8], i: usize) -> usize {
@@ -156,12 +124,10 @@ mod tests {
 
     #[test]
     fn windows_and_linux_icons_keep_the_round_corners() {
-        // rx=112 of 512 leaves (10, 10) of a 256 px render transparent; the old crop filled it (#4478).
-        let png = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/ai.storyteller.photocraft.png");
-        let icon = eframe::icon_data::from_png_bytes(png).unwrap();
-        assert_eq!(icon.width, 256);
-        assert_eq!(icon.rgba[(10 * 256 + 10) * 4 + 3], 0, "corner is transparent");
-        assert_eq!(icon.rgba[(128 * 256 + 2) * 4 + 3], 255, "the tile is full bleed");
+        let icon = eframe::icon_data::from_png_bytes(PNG).unwrap();
+        assert_eq!(icon.width, 512);
+        assert_eq!(icon.rgba[3], 0, "corner is transparent");
+        assert_eq!(icon.rgba[(256 * 512 + 256) * 4 + 3], 253, "approved artwork center alpha preserved");
     }
 
     /// The `.ico` build.rs embeds: every size Windows asks for, each a valid PNG or BMP image.

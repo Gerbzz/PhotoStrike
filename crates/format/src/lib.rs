@@ -54,8 +54,18 @@ pub use noreplace::{PublishNewError, rename_noreplace, write_export_noreplace, w
 pub use read::{read_file, read_file_limited, read_head};
 pub use store::{ByteSource, DEFAULT_REVERIFY_BUDGET, PcraftWriter, SaveStats, read_entry};
 
-/// File extension of the native format.
+/// File extension of the upstream PhotoCraft native format.
 pub use craft_pcraft_format::EXTENSION;
+
+/// File extension of the PhotoStrike native document format.
+pub const STRIKE_EXTENSION: &str = "pstrike";
+
+/// Returns `true` when `ext` (case-insensitive, with or without leading `.`) names either the
+/// PhotoStrike (`.pstrike`) or PhotoCraft (`.pcraft`) native document bundle format.
+pub fn is_native_extension(ext: &str) -> bool {
+    let ext = ext.trim_start_matches('.');
+    ext.eq_ignore_ascii_case(EXTENSION) || ext.eq_ignore_ascii_case(STRIKE_EXTENSION)
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum FormatError {

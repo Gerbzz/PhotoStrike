@@ -119,8 +119,8 @@ pub fn openable_name(path: &str) -> bool {
 /// TIFF extension, so a save under that name isn't a plain TIFF without its MIP levels.
 #[cfg(not(target_arch = "wasm32"))]
 const OPENABLE: &[&str] = &[
-    "pdn", "ora", "xcf", "xcfgz", "kra", "krz", "psd", "psb", "psdt", "pcraft", "svg", "svgz", "af", "afdesign", "afphoto", "afpub", "dng", "cr2", "nef",
-    "nrw", "arw", "pef", "tx",
+    "pdn", "ora", "xcf", "xcfgz", "kra", "krz", "psd", "psb", "psdt", "pstrike", "pcraft", "svg", "svgz", "af", "afdesign", "afphoto", "afpub", "dng", "cr2",
+    "nef", "nrw", "arw", "pef", "tx",
 ];
 
 pub(crate) fn file_name(path: &str) -> String {
@@ -143,7 +143,7 @@ pub fn saves_in_place(path: &str) -> bool {
 /// .pcraft). A save to one becomes the document's file; any other format is a copy for automation
 /// saves, desktop and headless alike (#1547, #2579).
 pub fn layered_extension(ext: &str) -> bool {
-    matches!(ext, "psd" | "psb" | "pcraft" | "ora")
+    matches!(ext, "psd" | "psb" | "pstrike" | "pcraft" | "ora")
 }
 
 /// Whether a file in format `ext` (lower-case) holds the whole of `doc`, so it can be the
@@ -154,7 +154,7 @@ pub fn layered_extension(ext: &str) -> bool {
 /// original is never overwritten with less than it had (#3806).
 pub fn holds(doc: &photocraft_doc::Document, ext: &str) -> bool {
     match ext {
-        "pcraft" => true,
+        "pstrike" | "pcraft" => true,
         "psd" | "psb" => layered_losses(doc).is_empty(),
         "ora" => photocraft_io::ora_losses(doc).is_empty(),
         _ => false,
