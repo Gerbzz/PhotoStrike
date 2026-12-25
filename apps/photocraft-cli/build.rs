@@ -13,6 +13,7 @@ mod git_checkout;
 fn main() -> std::io::Result<()> {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=../../assets/branding/PhotoStrike-current.ico");
+    println!("cargo:rerun-if-env-changed=PHOTOSTRIKE_REQUIRE_WINRES");
     println!("cargo:rerun-if-env-changed=PHOTOCRAFT_REQUIRE_WINRES");
     println!("cargo:rerun-if-changed=../photocraft/git_checkout.rs");
     git_checkout::emit();
@@ -34,14 +35,17 @@ fn main() -> std::io::Result<()> {
     // to `WindowsResource::new`, which reads the Cargo package version. A pre-release such as
     // `1.2.3-rc.1` stays in the strings; the numeric fields are `1.2.3.0`.
     res.set_icon("../../assets/branding/PhotoStrike-current.ico")
-        .set("ProductName", "PhotoCraft")
-        .set("FileDescription", "PhotoCraft command-line interface")
-        .set("CompanyName", "Learning Machines LLC")
-        .set("LegalCopyright", "Copyright (c) the PhotoCraft authors. MIT OR Apache-2.0.")
+        .set("ProductName", "PhotoStrike")
+        .set("FileDescription", "PhotoStrike command-line interface")
+        .set("CompanyName", "PhotoStrike contributors")
+        .set(
+            "LegalCopyright",
+            "Upstream PhotoCraft: Copyright (c) 2026 ArtCraft Team and the PhotoCraft contributors. PhotoStrike changes: see SOURCE_SCOPE.md.",
+        )
         .set("OriginalFilename", "photocraft-cli.exe")
         .set("InternalName", "photocraft-cli");
     if let Err(err) = res.compile() {
-        if std::env::var_os("PHOTOCRAFT_REQUIRE_WINRES").is_some() {
+        if std::env::var_os("PHOTOSTRIKE_REQUIRE_WINRES").is_some() || std::env::var_os("PHOTOCRAFT_REQUIRE_WINRES").is_some() {
             return Err(std::io::Error::other(format!(
                 "embedding Windows resources into photocraft-cli.exe failed: {err}. \
                  Install the Windows SDK resource compiler (rc.exe) or mingw-w64 windres and rebuild."

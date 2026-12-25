@@ -1,20 +1,19 @@
 //! Community and project links: the Help menu, the About dialog, the start screen and the title
-//! bar all open these. URLs follow the crafting-app pattern (`getartcraft.com/apps/<app>`,
-//! `github.com/storytold/<app>`).
+//! bar all open these.
 
 use serde_json::{Value, json};
 
 use crate::PhotocraftApp;
 
-pub const DISCORD: &str = "https://discord.gg/artcraft";
-pub const ARTCRAFT_WEBSITE: &str = "https://getartcraft.com";
-pub const APP_PAGE: &str = "https://getartcraft.com/apps/photocraft";
-pub const TUTORIALS: &str = "https://getartcraft.com/tutorials";
-pub const GITHUB: &str = "https://github.com/storytold/photocraft";
-pub const ISSUES: &str = "https://github.com/storytold/photocraft/issues";
+pub const DISCORD: &str = "https://github.com/Gerbzz/PhotoStrike/discussions";
+pub const ARTCRAFT_WEBSITE: &str = "https://prowebdevsolutions.com";
+pub const APP_PAGE: &str = "https://github.com/Gerbzz/PhotoStrike";
+pub const TUTORIALS: &str = "https://github.com/Gerbzz/PhotoStrike#readme";
+pub const GITHUB: &str = "https://github.com/Gerbzz/PhotoStrike";
+pub const ISSUES: &str = "https://github.com/Gerbzz/PhotoStrike/issues";
 /// The user guide page about painting on a Smart Object (`docs/user/guides/paint-on-a-smart-object.md`), which the
 /// Classic gradient's Smart Object alert opens with Learn More (#12584).
-pub const SMART_OBJECT_HELP: &str = "https://getartcraft.com/docs/photocraft/guides/paint-on-a-smart-object";
+pub const SMART_OBJECT_HELP: &str = "https://github.com/Gerbzz/PhotoStrike/blob/main/docs/user/guides/paint-on-a-smart-object.md";
 
 /// Help-menu link commands: (id, url). Labels live in `menus::UI_COMMANDS`.
 pub const COMMANDS: &[(&str, &str)] =

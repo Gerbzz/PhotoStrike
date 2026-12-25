@@ -26,25 +26,27 @@ class BrandingContract(unittest.TestCase):
         self.assertEqual(sha256(image.tobytes()).hexdigest(), "7481160ed8501287b6a7b0d6cf07d49a3a563700ebfc59d171a33c39f9f50619")
 
     def test_runtime_embeds_canonical_png_instead_of_procedural_placeholder(self):
-        brand = (ROOT / "crates/ui-egui/src/brand.rs").read_text()
-        self.assertIn('include_bytes!("../../../assets/branding/PhotoStrike-current.png")', brand)
+        brand = (ROOT / "crates/ui-egui/src/panels/brand.rs").read_text(encoding="utf-8")
+        self.assertIn('include_bytes!("../../../../assets/branding/PhotoStrike-current.png")', brand)
         self.assertNotIn("let lens =", brand)
         self.assertIn("photocraft_codecs::decode", brand)
 
     def test_native_entrypoint_binds_shared_icon_with_decoded_dimensions(self):
-        native = (ROOT / "apps/photocraft/src/app_icon.rs").read_text()
-        self.assertIn("photocraft_ui_egui::brand::icon()", native)
+        native = (ROOT / "apps/photocraft/src/app_icon.rs").read_text(encoding="utf-8")
+        self.assertIn('include_bytes!("../../../assets/branding/PhotoStrike-current.png")', native)
         self.assertNotIn("width: 128", native)
-        self.assertIn(".with_icon(app_icon::window_icon())", (ROOT / "apps/photocraft/src/main.rs").read_text())
+        self.assertIn("app_icon::viewport_icon", (ROOT / "apps/photocraft/src/main.rs").read_text(encoding="utf-8"))
 
     def test_windows_resource_binds_only_photostrike_icon(self):
-        build = (ROOT / "apps/photocraft/build.rs").read_text()
-        self.assertIn('set_icon("../../assets/branding/PhotoStrike-current.ico")', build)
-        self.assertIn('cargo:rerun-if-changed=../../assets/branding/PhotoStrike-current.ico', build)
+        build = (ROOT / "apps/photocraft/build.rs").read_text(encoding="utf-8")
+        channel = (ROOT / "apps/photocraft/src/build_channel.rs").read_text(encoding="utf-8")
+        self.assertIn('"../../assets/branding/PhotoStrike-current.ico"', channel)
+        self.assertIn("cargo:rerun-if-changed=../../assets/branding/PhotoStrike-current.ico", build)
         self.assertIn("PHOTOSTRIKE_REQUIRE_WINRES", build)
         self.assertNotIn("assets/app-icon/photocraft.ico", build)
-        cli_build = (ROOT / "apps/photocraft-cli/build.rs").read_text()
+        cli_build = (ROOT / "apps/photocraft-cli/build.rs").read_text(encoding="utf-8")
         self.assertIn('set_icon("../../assets/branding/PhotoStrike-current.ico")', cli_build)
+        self.assertIn("PHOTOSTRIKE_REQUIRE_WINRES", cli_build)
 
     def test_packaged_frames_are_only_resizes_of_approved_rgba(self):
         self.assertTrue(ICO.exists(), "current runtime ICO not generated/wired yet")

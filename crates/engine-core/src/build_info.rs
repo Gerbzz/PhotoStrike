@@ -21,7 +21,7 @@ pub const VERSION: &str = match option_env!("PHOTOCRAFT_OVERRIDE_VERSION") {
 };
 
 /// The releases page the About and memory-error texts link to.
-pub const RELEASES: &str = "https://github.com/storytold/photocraft/releases";
+pub const RELEASES: &str = "https://github.com/Gerbzz/PhotoStrike/releases";
 
 /// The full git commit this build was made from, when the build environment recorded it.
 pub fn git_sha() -> Option<&'static str> {

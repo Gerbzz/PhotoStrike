@@ -38,7 +38,7 @@ fn has_display() -> bool {
 /// The dialog's text: the error, the renderer that was tried and why it wasn't the preference,
 /// the version and, when one was opened, the log file.
 pub fn text(error: &str, renderer: &str, note: Option<&str>, version: &str, log: Option<&Path>) -> String {
-    body("PhotoCraft could not start.", error, renderer, note, version, log)
+    body("PhotoStrike could not start.", error, renderer, note, version, log)
 }
 
 /// [`text`] for a window that had been open: the app started fine and then lost its window (a
@@ -46,7 +46,7 @@ pub fn text(error: &str, renderer: &str, note: Option<&str>, version: &str, log:
 /// the wrong path. Crash recovery can only offer what autosave had written before the window
 /// was lost, so the wording stays conditional.
 pub fn closed_text(error: &str, renderer: &str, note: Option<&str>, version: &str, log: Option<&Path>) -> String {
-    body("PhotoCraft closed unexpectedly. Documents with unsaved changes may be offered for recovery at the next start.", error, renderer, note, version, log)
+    body("PhotoStrike closed unexpectedly. Documents with unsaved changes may be offered for recovery at the next start.", error, renderer, note, version, log)
 }
 
 fn body(headline: &str, error: &str, renderer: &str, note: Option<&str>, version: &str, log: Option<&Path>) -> String {
@@ -76,7 +76,7 @@ pub struct Report {
 /// The log line's headline for a launch that ended with an error, in English like the rest of
 /// the log; `started`: the window had shown its first frames.
 pub fn log_headline(started: bool) -> &'static str {
-    if started { "PhotoCraft closed unexpectedly" } else { "PhotoCraft could not start" }
+    if started { "PhotoStrike closed unexpectedly" } else { "PhotoStrike could not start" }
 }
 
 /// The [`Report`] for a launch that ended with `error`; `started`: the window had shown its first
@@ -84,12 +84,12 @@ pub fn log_headline(started: bool) -> &'static str {
 pub fn report(started: bool, error: &str, renderer: &str, note: Option<&str>, version: &str, log: Option<&Path>) -> Report {
     if started {
         Report {
-            title: photocraft_ui_egui::i18n::t("PhotoCraft closed unexpectedly"),
+            title: photocraft_ui_egui::i18n::t("PhotoStrike closed unexpectedly"),
             body: closed_text(error, renderer, note, version, log),
             kind: "unexpected-exit",
         }
     } else {
-        Report { title: photocraft_ui_egui::i18n::t("PhotoCraft could not start"), body: text(error, renderer, note, version, log), kind: "startup-failure" }
+        Report { title: photocraft_ui_egui::i18n::t("PhotoStrike could not start"), body: text(error, renderer, note, version, log), kind: "startup-failure" }
     }
 }
 
@@ -161,16 +161,16 @@ mod tests {
     #[test]
     fn the_report_follows_whether_the_window_had_shown() {
         let closed = report(true, "boom", "vulkan", None, "0.18.0", None);
-        assert_eq!((closed.title, closed.kind), ("PhotoCraft closed unexpectedly", "unexpected-exit"));
+        assert_eq!((closed.title, closed.kind), ("PhotoStrike closed unexpectedly", "unexpected-exit"));
         assert_eq!(closed.body, closed_text("boom", "vulkan", None, "0.18.0", None));
-        assert_eq!(log_headline(true), "PhotoCraft closed unexpectedly");
+        assert_eq!(log_headline(true), "PhotoStrike closed unexpectedly");
 
         let failed = report(false, "boom", "vulkan", None, "0.18.0", None);
-        assert_eq!((failed.title, failed.kind), ("PhotoCraft could not start", "startup-failure"));
+        assert_eq!((failed.title, failed.kind), ("PhotoStrike could not start", "startup-failure"));
         assert_eq!(failed.body, text("boom", "vulkan", None, "0.18.0", None));
         assert!(failed.body.contains("could not start"), "{:?}", failed.body);
         assert!(!failed.body.contains("recovery") && !failed.body.contains("closed unexpectedly"), "{:?}", failed.body);
-        assert_eq!(log_headline(false), "PhotoCraft could not start");
+        assert_eq!(log_headline(false), "PhotoStrike could not start");
     }
 
     /// A crash fallback is the confusing case: the app picks a renderer the user never chose, so

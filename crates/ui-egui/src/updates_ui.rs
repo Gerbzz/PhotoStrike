@@ -67,7 +67,7 @@ pub(crate) fn check(app: &mut PhotocraftApp, _ctx: &egui::Context, _params: Valu
         return Err("Automatic update checks are disabled in PhotoStrike".into());
     }
     let updater = app.updates_rt.updater.as_mut().ok_or_else(|| {
-        if crate::os_window::stable_services_allowed() { "Update checks are not available here" } else { "Nightly updates are managed by ArtCraft Launcher" }
+        if crate::os_window::stable_services_allowed() { "Update checks are not available here" } else { "Nightly updates are managed by PWDS Strike Launcher" }
     })?;
     updater.check_now();
     app.ui.updates_open = true;
@@ -120,7 +120,7 @@ fn result(app: &PhotocraftApp) -> Value {
         },
         Status::Failed(message) | Status::InstallFailed(message) => failed(message),
         Status::RateLimited => failed("GitHub's request limit was reached"),
-        Status::Managed => failed("Updates are managed by ArtCraft Launcher"),
+        Status::Managed => failed("Updates are managed by PWDS Strike Launcher"),
         Status::Off => failed("Update checks are turned off"),
         // Idle, or an update already installing or ready: the release found, if any.
         Status::Idle | Status::Installing | Status::Ready => match updater.available() {
@@ -256,7 +256,7 @@ pub fn preview_release(app: &mut PhotocraftApp, version: &str, url: &str) {
     updater.offer(craft::update::Release {
         tag: format!("v{version}"),
         version: craft::update::parse_version(version),
-        name: format!("PhotoCraft {version}"),
+        name: format!("PhotoStrike {version}"),
         html_url: url.into(),
         ..Default::default()
     });

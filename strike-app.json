@@ -1,0 +1,42 @@
+{
+  "id": "photostrike",
+  "name": "PhotoStrike",
+  "repo": "Gerbzz/PhotoStrike",
+  "category": "Raster & Photo Editing",
+  "lane": "bucket_a",
+  "version": "0.24.6",
+  "bundle_id": "com.pwds.photostrike",
+  "upstream": "https://github.com/storytold/photocraft",
+  "upstream_commit": "a12f180f6231e37ee6e22123535099bbfea377a9",
+  "stack": "rust-egui-wgpu",
+  "binary_name": "photostrike.exe",
+  "cli_binary_name": "photocraft-cli.exe",
+  "portable_zip_pattern": "PhotoStrike-windows-x64.zip",
+  "appdata_dir": "%APPDATA%\\PhotoStrike",
+  "local_appdata_dir": "%LOCALAPPDATA%\\PhotoStrike",
+  "portable_markers": [
+    "portable.txt",
+    "PhotoStrike.portable"
+  ],
+  "portable_data_dir": "PhotoStrikeData",
+  "file_associations": [
+    ".pstrike",
+    ".pcraft",
+    ".psd",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".tiff",
+    ".tif",
+    ".bmp",
+    ".svg",
+    ".pdf",
+    ".heic",
+    ".heif",
+    ".ora",
+    ".kra",
+    ".xcf"
+  ],
+  "release_workflow": ".github/workflows/release-windows.yml"
+}
