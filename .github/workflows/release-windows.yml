@@ -36,6 +36,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: "1.100.0"
           targets: x86_64-pc-windows-msvc
 
       - name: Cache Cargo dependencies
@@ -86,7 +87,8 @@ jobs:
           PHOTOCRAFT_BUILD_DATE: ${{ steps.meta.outputs.build_date }}
         run: |
           $ErrorActionPreference = 'Stop'
-          cargo build --release --locked --target x86_64-pc-windows-msvc -p photocraft --bin photostrike -p photocraft-cli --bin photocraft-cli --features heif
+          cargo build --release --locked --target x86_64-pc-windows-msvc -p photocraft -p photocraft-cli --bins --features heif
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed with exit code $LASTEXITCODE" }
 
       - name: Verify PE headers and embedded PhotoStrike icons
         shell: pwsh
@@ -111,6 +113,7 @@ jobs:
             if ($hdr.Subsystem -ne $spec[1]) { throw "$($spec[0]) PE subsystem $($hdr.Subsystem) != $($spec[1])" }
             Write-Host "Verified PE header for $($spec[0]): x64, subsystem $($hdr.Subsystem)"
             python scripts/check_windows_icon.py $exePath
+            if ($LASTEXITCODE -ne 0) { throw "check_windows_icon.py failed for $($spec[0]) with exit code $LASTEXITCODE" }
           }
 
       - name: Package portable ZIP and build-manifest.json
@@ -244,17 +247,18 @@ jobs:
             'dist/build-manifest.json'
             'dist/SHA256SUMS.txt'
           )
-          $exists = $true
-          try {
-            gh release view $tag | Out-Null
-          } catch {
-            $exists = $false
-          }
+          $prevEap = $ErrorActionPreference
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag *> $null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = $prevEap
           if ($exists) {
             gh release upload $tag @assets --clobber
+            if ($LASTEXITCODE -ne 0) { throw "gh release upload failed with exit code $LASTEXITCODE" }
           } else {
             gh release create $tag @assets `
               --title "PhotoStrike $tag" `
               --notes "Portable Windows x64 release of PhotoStrike ($tag) built from commit $commit." `
               --verify-tag
+            if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE" }
           }
