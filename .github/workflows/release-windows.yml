@@ -7,12 +7,17 @@ on:
         description: "Optional version override (defaults to Cargo.toml workspace version)"
         required: false
         type: string
+      require_signed:
+        description: "Fail the build if Azure Artifact Signing credentials are not configured"
+        required: false
+        type: boolean
+        default: false
   push:
     tags:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-windows-${{ github.ref }}
@@ -22,6 +27,9 @@ jobs:
   release-windows-x64:
     name: Build & Package Windows x64
     runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
     env:
       CARGO_TERM_COLOR: always
       PHOTOCRAFT_BUILD_CHANNEL: stable
@@ -116,17 +124,10 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "check_windows_icon.py failed for $($spec[0]) with exit code $LASTEXITCODE" }
           }
 
-      - name: Package portable ZIP and build-manifest.json
+      - name: Stage Windows release binaries and assets
         shell: pwsh
-        env:
-          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
-          RELEASE_COMMIT: ${{ github.sha }}
-          BUILT_AT_UTC: ${{ steps.meta.outputs.built_at_utc }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = $env:RELEASE_VERSION
-          $commit = $env:RELEASE_COMMIT
-          $builtAtUtc = $env:BUILT_AT_UTC
           $binDir = 'target\x86_64-pc-windows-msvc\release'
           $stageDir = 'dist\stage\PhotoStrike'
           $distDir = 'dist'
@@ -143,6 +144,124 @@ jobs:
               Copy-Item -LiteralPath $doc -Destination $stageDir
             }
           }
+
+      - name: Check Windows signing configuration
+        id: sign_cfg
+        shell: pwsh
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT || secrets.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT || secrets.AZURE_SIGNING_ACCOUNT }}
+          AZURE_CERT_PROFILE: ${{ vars.AZURE_CERT_PROFILE || secrets.AZURE_CERT_PROFILE }}
+          REQUIRE_SIGNED: ${{ github.event.inputs.require_signed }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $clientId = $env:AZURE_CLIENT_ID
+          $tenantId = $env:AZURE_TENANT_ID
+          $clientSecret = $env:AZURE_CLIENT_SECRET
+          $endpoint = $env:AZURE_SIGNING_ENDPOINT
+          $account = $env:AZURE_SIGNING_ACCOUNT
+          $certProfile = $env:AZURE_CERT_PROFILE
+
+          $hasCore = -not [string]::IsNullOrWhiteSpace($clientId) `
+            -and -not [string]::IsNullOrWhiteSpace($tenantId) `
+            -and -not [string]::IsNullOrWhiteSpace($endpoint) `
+            -and -not [string]::IsNullOrWhiteSpace($account) `
+            -and -not [string]::IsNullOrWhiteSpace($certProfile)
+
+          $enabled = if ($hasCore) { 'true' } else { 'false' }
+          $useOidc = if ($hasCore -and [string]::IsNullOrWhiteSpace($clientSecret)) { 'true' } else { 'false' }
+
+          "enabled=$enabled" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "use_oidc=$useOidc" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "endpoint=$endpoint" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "account=$account" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "profile=$certProfile" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+          if ($enabled -ne 'true') {
+            if ($env:REQUIRE_SIGNED -eq 'true') {
+              throw 'Azure Artifact Signing is required (require_signed=true), but AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT, or AZURE_CERT_PROFILE is missing.'
+            }
+            Write-Host '::warning::Azure Artifact Signing not configured; building unsigned release artifacts.'
+          } else {
+            $authMode = if ($useOidc -eq 'true') { 'OIDC' } else { 'Service Principal' }
+            Write-Host "Azure Artifact Signing enabled ($authMode): account=$account profile=$certProfile"
+          }
+
+      - name: Azure Login (OIDC)
+        if: steps.sign_cfg.outputs.enabled == 'true' && steps.sign_cfg.outputs.use_oidc == 'true'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign staged Windows binaries (OIDC)
+        if: steps.sign_cfg.outputs.enabled == 'true' && steps.sign_cfg.outputs.use_oidc == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ steps.sign_cfg.outputs.endpoint || vars.AZURE_SIGNING_ENDPOINT || secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ steps.sign_cfg.outputs.account || vars.AZURE_SIGNING_ACCOUNT || secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ steps.sign_cfg.outputs.profile || vars.AZURE_CERT_PROFILE || secrets.AZURE_CERT_PROFILE }}
+          files-folder: ${{ github.workspace }}/dist/stage/PhotoStrike
+          files-folder-filter: 'exe,msi'
+          files-folder-recurse: true
+          file-digest: 'SHA256'
+          timestamp-rfc3161: 'http://timestamp.acs.microsoft.com'
+          timestamp-digest: 'SHA256'
+
+      - name: Sign staged Windows binaries (Service Principal)
+        if: steps.sign_cfg.outputs.enabled == 'true' && steps.sign_cfg.outputs.use_oidc != 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ steps.sign_cfg.outputs.endpoint || vars.AZURE_SIGNING_ENDPOINT || secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ steps.sign_cfg.outputs.account || vars.AZURE_SIGNING_ACCOUNT || secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ steps.sign_cfg.outputs.profile || vars.AZURE_CERT_PROFILE || secrets.AZURE_CERT_PROFILE }}
+          files-folder: ${{ github.workspace }}/dist/stage/PhotoStrike
+          files-folder-filter: 'exe,msi'
+          files-folder-recurse: true
+          file-digest: 'SHA256'
+          timestamp-rfc3161: 'http://timestamp.acs.microsoft.com'
+          timestamp-digest: 'SHA256'
+
+      - name: Verify Authenticode signatures
+        if: steps.sign_cfg.outputs.enabled == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stageDir = 'dist\stage\PhotoStrike'
+          $files = @(Get-ChildItem -Path $stageDir -Recurse -File | Where-Object { $_.Extension -in '.exe', '.msi' })
+          if ($files.Count -eq 0) {
+            throw "No staged .exe or .msi files found under $stageDir to verify."
+          }
+          foreach ($f in $files) {
+            $sig = Get-AuthenticodeSignature -FilePath $f.FullName
+            if ($sig.Status -ne 'Valid') {
+              throw "Authenticode signature invalid for $($f.FullName): Status=$($sig.Status) StatusMessage=$($sig.StatusMessage)"
+            }
+            $subject = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { '<unknown>' }
+            Write-Host "Verified Authenticode signature: $($f.FullName) ($subject)"
+          }
+
+      - name: Package portable ZIP and build-manifest.json
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          RELEASE_COMMIT: ${{ github.sha }}
+          BUILT_AT_UTC: ${{ steps.meta.outputs.built_at_utc }}
+          SIGNING_ENABLED: ${{ steps.sign_cfg.outputs.enabled }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:RELEASE_VERSION
+          $commit = $env:RELEASE_COMMIT
+          $builtAtUtc = $env:BUILT_AT_UTC
+          $stageDir = 'dist\stage\PhotoStrike'
+          $distDir = 'dist'
 
           $guiHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stageDir 'photostrike.exe')).Hash.ToLowerInvariant()
           $cliHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stageDir 'photocraft-cli.exe')).Hash.ToLowerInvariant()
@@ -163,6 +282,7 @@ jobs:
             binary_name     = 'photostrike.exe'
             cli_binary_name = 'photocraft-cli.exe'
             portable_zip    = $zipName
+            signed          = ($env:SIGNING_ENABLED -eq 'true')
             sha256          = [ordered]@{
               'photostrike.exe'    = $guiHash
               'photocraft-cli.exe' = $cliHash
@@ -196,6 +316,7 @@ jobs:
             portable_zip_bytes  = $zipSize
             portable_zip_sha256 = $zipHash
             launcher_zip        = $versionedZipName
+            signed              = ($env:SIGNING_ENABLED -eq 'true')
             sha256              = [ordered]@{
               'photostrike.exe'    = $guiHash
               'photocraft-cli.exe' = $cliHash
