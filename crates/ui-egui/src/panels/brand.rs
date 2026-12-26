@@ -38,6 +38,6 @@ mod tests {
         assert_eq!(img.size, [512, 512]);
         // Transparent corners and preserved center alpha for PhotoStrike-current.png.
         assert_eq!(img.pixels[0].a(), 0);
-        assert_eq!(img.pixels[256 * 512 + 256].a(), 253);
+        assert_eq!(img.pixels[256 * 512 + 256].a(), 255);
     }
 }

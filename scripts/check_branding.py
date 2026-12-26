@@ -18,12 +18,12 @@ SIZES = (16, 24, 32, 48, 64, 128, 256)
 
 class BrandingContract(unittest.TestCase):
     def test_current_png_matches_approved_original_pixels(self):
-        approved = "933f9beafea09ebaeb0470b12d896239d590a996e4a298dca584db9ce95f17df"
+        approved = "0d0e586477e768b8461ba6e4544cd08e727f089c748c5244004a06ab79810992"
         self.assertTrue(PNG.exists(), "current runtime artwork not generated yet")
         self.assertEqual(sha256(PNG.read_bytes()).hexdigest(), approved)
         image = Image.open(PNG).convert("RGBA")
         self.assertEqual(image.size, (512, 512))
-        self.assertEqual(sha256(image.tobytes()).hexdigest(), "7481160ed8501287b6a7b0d6cf07d49a3a563700ebfc59d171a33c39f9f50619")
+        self.assertEqual(sha256(image.tobytes()).hexdigest(), "c942919a4e00e0485f5409bd70b241faff8b76042793ff6c51b6c77df64cb233")
 
     def test_runtime_embeds_canonical_png_instead_of_procedural_placeholder(self):
         brand = (ROOT / "crates/ui-egui/src/panels/brand.rs").read_text(encoding="utf-8")

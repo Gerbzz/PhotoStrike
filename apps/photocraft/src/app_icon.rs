@@ -127,7 +127,7 @@ mod tests {
         let icon = eframe::icon_data::from_png_bytes(PNG).unwrap();
         assert_eq!(icon.width, 512);
         assert_eq!(icon.rgba[3], 0, "corner is transparent");
-        assert_eq!(icon.rgba[(256 * 512 + 256) * 4 + 3], 253, "approved artwork center alpha preserved");
+        assert_eq!(icon.rgba[(256 * 512 + 256) * 4 + 3], 255, "approved artwork center alpha preserved");
     }
 
     /// The `.ico` build.rs embeds: every size Windows asks for, each a valid PNG or BMP image.

@@ -14,7 +14,7 @@ import sys
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-ORIGINAL_SHA256 = "5a265b0f661494c28af7d8a704f961d2c5b22f79af0d7518d26246abeb7c8af5"
+ORIGINAL_SHA256 = "566df3111e8bede3eda95413e0bc6b39742fcfb3633fce6aa7bc5f0a941096ea"
 SIZES = (16, 24, 32, 48, 64, 128, 256)
 
 

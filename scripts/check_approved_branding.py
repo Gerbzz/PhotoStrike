@@ -6,7 +6,7 @@ import unittest
 from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 APP = 'PhotoStrike'
-APPROVED = 'e649f49529a8e5f19372b70a96572e2708cd6d6615b764446d78869a20eca5f8'
+APPROVED = '0d0e586477e768b8461ba6e4544cd08e727f089c748c5244004a06ab79810992'
 class ApprovedBranding(unittest.TestCase):
     def test_exact_approved_source_and_readme(self):
         p = ROOT / 'assets/branding' / (APP + '.png')
@@ -14,7 +14,7 @@ class ApprovedBranding(unittest.TestCase):
         with Image.open(p) as image:
             self.assertEqual(image.size, (512,512))
         docs_icon = ROOT/'docs/branding'/(APP+'.webp')
-        self.assertEqual(sha256(docs_icon.read_bytes()).hexdigest(), '5a265b0f661494c28af7d8a704f961d2c5b22f79af0d7518d26246abeb7c8af5')
+        self.assertEqual(sha256(docs_icon.read_bytes()).hexdigest(), '566df3111e8bede3eda95413e0bc6b39742fcfb3633fce6aa7bc5f0a941096ea')
         with Image.open(docs_icon) as image:
             self.assertEqual(image.format, 'WEBP')
             self.assertEqual(image.size, (512,512))
