@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="154" viewBox="0 0 960 154" role="img" aria-labelledby="title desc">
+  <title id="title">Three core PhotoStrike workflows</title>
+  <desc id="desc">Build non-destructive layers, refine tones with live adjustments, and export flat images or editable .pstrike masters.</desc>
+  <defs>
+    <linearGradient id="base" x2="1" y2=".35">
+      <stop stop-color="#111624"/>
+      <stop offset=".55" stop-color="#0e1320"/>
+      <stop offset="1" stop-color="#0c111c"/>
+    </linearGradient>
+    <radialGradient id="cobalt">
+      <stop stop-color="#2f7bf5" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#2f7bf5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sky">
+      <stop stop-color="#60a5fa" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#60a5fa" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="edge"><rect x="1" y="1" width="958" height="152" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#edge)">
+    <path fill="url(#base)" d="M0 0h960v154H0z"/>
+    <ellipse fill="url(#cobalt)" cx="160" cy="44" rx="184" ry="112"/>
+    <ellipse fill="url(#sky)" cx="480" cy="40" rx="182" ry="118"/>
+    <ellipse fill="url(#cobalt)" cx="800" cy="44" rx="164" ry="110"/>
+    <path fill="none" stroke="#ffffff" stroke-opacity=".16" d="M320 38v78m320-78v78"/>
+    <g fill="none" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+      <g stroke="#60a5fa">
+        <path d="M160 28 190 42 160 56 130 42Z" fill="#2f7bf5" fill-opacity=".22"/>
+        <path d="M130 54 160 68 190 54"/>
+        <path d="M130 66 160 80 190 66"/>
+      </g>
+      <g stroke="#7dd3fc">
+        <rect x="450" y="30" width="60" height="48" rx="9"/>
+        <path d="M454 74 506 34" stroke-opacity=".28" stroke-width="2"/>
+        <path d="M456 72 C470 70 474 42 504 36"/>
+        <circle cx="473" cy="59" r="3.4" fill="#93c5fd" stroke="none"/>
+        <circle cx="490" cy="41" r="3.4" fill="#93c5fd" stroke="none"/>
+      </g>
+      <g stroke="#60a5fa">
+        <path d="M773 59v13a7 7 0 0 0 7 7h40a7 7 0 0 0 7-7V59"/>
+        <path d="M800 63V31"/>
+        <path d="m787 44 13-13 13 13"/>
+      </g>
+    </g>
+    <g text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="600" fill="#f4f7ff">
+      <text x="160" y="122">Layers</text>
+      <text x="480" y="122">Adjust</text>
+      <text x="800" y="122">Export</text>
+    </g>
+  </g>
+  <rect x="1" y="1" width="958" height="152" rx="22" stroke="#364663" stroke-width="2" fill="none"/>
+</svg>
