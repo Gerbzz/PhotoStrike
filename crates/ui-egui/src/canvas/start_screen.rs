@@ -40,7 +40,7 @@ pub(super) fn start_screen(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
             // Home keeps its own grey (`surface.page`) where the pasteboard's differs, so its links keep their contrast (#25943).
             .on_start_page()
             .now(chrono::Utc::now().timestamp())
-            .drop_hint(Label::from(tl!("Drop an image or PSD anywhere to open it.")))
+            .drop_hint(Label::from(tl!("Drop an image, .pstrike, or PSD anywhere to open it.")))
             .show(ui)
             .actions
     };
@@ -94,8 +94,8 @@ fn links() -> [StartLink; 2] {
 fn footer_links() -> [StartLink; 3] {
     [
         StartLink::url(tl!("Website"), Some(IconId::new("link")), crate::links::APP_PAGE),
-        // A speech bubble and a chain link, as the rail showed before the framework move (#15449).
-        StartLink::url(tl!("Discord"), Some(IconId::new("note")), crate::links::DISCORD),
+        // Community Discussions on GitHub Discussions (truthful label matching destination).
+        StartLink::url(tl!("Discussions"), Some(IconId::new("note")), crate::links::DISCORD),
         StartLink::url(tl!("GitHub"), Some(IconId::new("link_layers")), crate::links::GITHUB),
     ]
 }

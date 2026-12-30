@@ -124,6 +124,21 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "check_windows_icon.py failed for $($spec[0]) with exit code $LASTEXITCODE" }
           }
 
+      - name: Run Windows unit & E2E smoke tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo test --locked -p photocraft-ui-egui --lib photostrike_themes_hold_spotify_neutral_dark_strike_orange_and_wcag_aa
+          if ($LASTEXITCODE -ne 0) { throw "theme contrast test failed with exit code $LASTEXITCODE" }
+          cargo test --locked -p photocraft --lib
+          if ($LASTEXITCODE -ne 0) { throw "photocraft unit tests failed with exit code $LASTEXITCODE" }
+          cargo test --locked -p photocraft-cli --lib
+          if ($LASTEXITCODE -ne 0) { throw "photocraft-cli unit tests failed with exit code $LASTEXITCODE" }
+          python scripts/e2e_smoke_windows.py `
+            --gui-exe 'target\x86_64-pc-windows-msvc\release\photostrike.exe' `
+            --cli-exe 'target\x86_64-pc-windows-msvc\release\photocraft-cli.exe'
+          if ($LASTEXITCODE -ne 0) { throw "e2e_smoke_windows.py failed with exit code $LASTEXITCODE" }
+
       - name: Stage Windows release binaries and assets
         shell: pwsh
         run: |

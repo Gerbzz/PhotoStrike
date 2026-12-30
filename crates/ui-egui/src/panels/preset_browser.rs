@@ -1948,7 +1948,7 @@ fn check_tool_preset_name(app: &mut PhotocraftApp, result: &craft::ui::patterns:
     }
     let message = tl!(TOOL_PRESET_NAME_ALERT).to_owned();
     let alert = StandardPrompt::custom(message.clone())
-        .title(tl!("PhotoCraft").to_owned())
+        .title(tl!("PhotoStrike").to_owned())
         .icon(IconId::new("info"))
         .button(PromptChoice::Proceed, tl!("OK").to_owned())
         .tag(ToolPresetNameAlert);

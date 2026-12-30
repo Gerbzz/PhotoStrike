@@ -56,7 +56,7 @@ pub(crate) fn open(app: &mut PhotocraftApp) -> DialogId {
             .profiles(profiles.clone())
             .unmanaged_profile(UNMANAGED)
             .custom_pixel_aspects(custom.clone())
-            .app_name("PhotoCraft")
+            .app_name("PhotoStrike")
             // Saved is the second tab, and Create (Enter too) is greyed while it holds no presets (#14037).
             .saved_after_recent(true)
             .grey_create_on_empty_saved(true)

@@ -763,7 +763,11 @@ fn general_page(rules: &mut BTreeMap<String, SettingRule>) {
         tweak(rules, &format!("general.{key}"), |r| r.label(label).group(GENERAL_OPTIONS_GROUP).second_column());
     }
     tweak(rules, RESET_WARNING_DIALOGS_ROW, |r| r.untitled_group("below options"));
-    tweak(rules, "general.automaticallyCheckUpdates", |r| r.untitled_group("below options"));
+    if crate::updates_ui::disable_updates() {
+        tweak(rules, "general.automaticallyCheckUpdates", |r| r.hidden().keep_on_reset());
+    } else {
+        tweak(rules, "general.automaticallyCheckUpdates", |r| r.untitled_group("below options"));
+    }
     for (shown, stored, label) in TOOLS_ZOOM_ROWS {
         // The stored keys are hidden here, so Reset Section on General must not carry them back to their defaults
         // unseen (and leave the Tools stand-ins showing the old values until Apply); Reset Section on Tools resets
@@ -947,7 +951,7 @@ const TOOLS_HELP: [(&str, &str); 21] = [
     ("enableGestures", "Lets touch gestures on a touch screen or trackpad pan and zoom the document."),
     (
         "useWinTab",
-        "Reads the pen through the tablet driver's WinTab instead of Windows Ink; turn off Windows Ink in the tablet's utility first. Takes effect after PhotoCraft restarts.",
+        "Reads the pen through the tablet driver's WinTab instead of Windows Ink; turn off Windows Ink in the tablet's utility first. Takes effect after PhotoStrike restarts.",
     ),
     ("showTooltips", "Shows a short explanation when the pointer rests on a control."),
     ("useShiftKeyForToolSwitch", "Pressing a tool's shortcut again moves to the next tool of its group only while Shift is held."),
@@ -1009,7 +1013,7 @@ const INTERFACE_HELP: [(&str, &str); 18] = [
     ("simplifiedLayerMenus", "Shortens the Layers panel's menus for a pixel layer; off, they list every entry."),
     ("clipThumbnailsToLayerBounds", "Layer thumbnails frame the layer's own pixels instead of the whole canvas."),
     ("showBoundingBoxWhenDraggingLayer", "While dragging a layer with the Move tool, shows only its outline until you let go."),
-    ("systemTitleBar", "Uses the system's title bar and window buttons instead of PhotoCraft's own."),
+    ("systemTitleBar", "Uses the system's title bar and window buttons instead of PhotoStrike's own."),
     ("showFileNameInTitle", "Shows the active document's file name in the window title."),
     ("notificationAutoHide", "Notices in the corner of the window close by themselves unless the pointer rests on them."),
     ("notificationDurationSeconds", "How long a notice stays on screen before it closes by itself."),
@@ -1136,7 +1140,7 @@ pub(super) fn choice_label(v: &str) -> String {
         // General › Color Picker (#25920): the system's picker under the system's name on Windows (elsewhere not
         // measured, so it keeps "System"), and our own picker under ours.
         "system" if cfg!(target_os = "windows") => "Windows".into(),
-        "adobe" => "PhotoCraft".into(),
+        "adobe" => "PhotoStrike".into(),
         "winTab" => "WinTab".into(),
         "exr" => "EXR".into(),
         // Export › Quick Export Format, as the reference application lists them (#13783).

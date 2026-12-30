@@ -383,8 +383,10 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
         }
     }
     pixel_aspect_rows(app, &mut rows);
-    // Keep the update command with the links, ahead of System Info and About.
-    if let Some(at) = rows.iter().position(|i| i.command.id == "help.checkForUpdates") {
+    // PhotoStrike disables upstream auto-update checks in source, so omit the dead Help menu entry.
+    if crate::updates_ui::disable_updates() {
+        rows.retain(|i| i.command.id != "help.checkForUpdates");
+    } else if let Some(at) = rows.iter().position(|i| i.command.id == "help.checkForUpdates") {
         let update = rows.remove(at);
         let before = rows.iter().position(|i| i.command.id == "help.systemInfo" || i.command.id == "help.about").unwrap_or(rows.len());
         rows.insert(before, update);

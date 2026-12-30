@@ -108,13 +108,13 @@ fn scrolled(app: &mut PhotocraftApp, ui: &mut egui::Ui, body: fn(&mut Photocraft
 const LEAST: f32 = 50.0;
 
 // Group heights exclude the tab strip. The dock fills each column with its last open group, which asks for its `fill`:
-// Layers wants room for about ten rows at 900 points (#147).
-const COLOR_HEIGHTS: DockHeights = DockHeights::new(160.0).compact(100.0).fill(LEAST);
-const PROPERTIES_HEIGHTS: DockHeights = DockHeights::new(220.0).compact(130.0).fill(LEAST);
+// Balance Color, Properties (room for Layer Mask Density, Feather and Refine buttons unclipped at 1440x900) and Layers.
+const COLOR_HEIGHTS: DockHeights = DockHeights::new(150.0).compact(100.0).fill(LEAST);
+const PROPERTIES_HEIGHTS: DockHeights = DockHeights::new(300.0).compact(160.0).fill(LEAST);
 const CHARACTER_HEIGHTS: DockHeights = DockHeights::new(240.0).compact(130.0).fill(LEAST);
 const NAVIGATOR_HEIGHTS: DockHeights = DockHeights::new(180.0).compact(110.0).fill(LEAST);
 const HISTORY_HEIGHTS: DockHeights = DockHeights::new(170.0).compact(100.0).fill(LEAST);
-const LAYERS_HEIGHTS: DockHeights = DockHeights::new(290.0).compact(170.0).fill(470.0);
+const LAYERS_HEIGHTS: DockHeights = DockHeights::new(280.0).compact(160.0).fill(290.0);
 const BRUSHES_HEIGHTS: DockHeights = DockHeights::new(170.0).compact(120.0).fill(70.0);
 
 /// Every registered panel: the docked panels in their groups' one tab order, top to bottom, then the panels that

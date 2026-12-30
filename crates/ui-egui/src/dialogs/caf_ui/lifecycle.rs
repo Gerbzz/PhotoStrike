@@ -317,7 +317,7 @@ pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
     }
 
     for range in ranges {
-        let alert = Alert::range(tl!("PhotoCraft"), &range, &Env::of_root(ctx));
+        let alert = Alert::range(tl!("PhotoStrike"), &range, &Env::of_root(ctx));
         crate::dialogs::alerts::show(app, alert);
     }
     for mut request in picks {

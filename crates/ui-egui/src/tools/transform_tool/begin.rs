@@ -202,7 +202,7 @@ fn begin_with(app: &mut PhotocraftApp, ctx: &egui::Context, entry: Entry) -> Res
         return begin_path(app, params, path);
     }
     if crate::canvas::multiple_color_target(app) {
-        return Err("Move and transforms on several colour channels are not implemented yet".into());
+        return Err("Move and transform require the composite channel or a single channel.".into());
     }
     if app.session.active().is_some_and(|st| photocraft_engine::float_cmds::floating(st).is_some()) {
         app.run("select.drop", json!({}))?;
@@ -551,7 +551,7 @@ fn begin_several(app: &mut PhotocraftApp, ctx: &egui::Context, doc: Arc<Document
     if tc::background_among(&doc, &ids).is_some() || ids.iter().any(|id| tc::locked_for_transform(&doc, *id)) {
         if entry == Entry::Distorting {
             use crate::canvas::CONTROLS_LOCKED;
-            let alert = craft::ui::dialog::Alert::new(tl!("PhotoCraft"), tl!(CONTROLS_LOCKED)).tone(craft::theme::variant::Tone::Bad, tl!("Error"));
+            let alert = craft::ui::dialog::Alert::new(tl!("PhotoStrike"), tl!(CONTROLS_LOCKED)).tone(craft::theme::variant::Tone::Bad, tl!("Error"));
             crate::dialogs::alerts::show(app, alert);
         } else {
             crate::dialogs::alerts::alert(app, tl!(LOCKED));

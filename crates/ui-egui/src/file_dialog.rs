@@ -259,10 +259,10 @@ impl PhotocraftApp {
             return;
         }
         let prompt = StandardPrompt::custom(tl!(
-            "If you can't see the system file picker, you can continue in PhotoCraft. Its file picker shows only folders PhotoCraft already has access to."
+            "If you can't see the system file picker, you can continue in PhotoStrike. Its file picker shows only folders PhotoStrike already has access to."
         ))
         .title(tl!("File Picker"))
-        .button(PromptChoice::Proceed, tl!("Use PhotoCraft File Picker"))
+        .button(PromptChoice::Proceed, tl!("Use PhotoStrike File Picker"))
         .button(PromptChoice::Cancel, tl!("Keep Waiting"))
         .instance(("file-dialog-recovery", pending.id.0));
         pending.recovery = dialogs.open_unless_open(prompt).ok();

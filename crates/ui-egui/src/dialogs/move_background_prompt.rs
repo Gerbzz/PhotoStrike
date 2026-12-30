@@ -12,7 +12,7 @@ pub(crate) fn open(app: &mut PhotocraftApp, target: BackgroundTarget) {
         )
         .to_owned(),
     )
-    .title(tl!("PhotoCraft").to_owned())
+    .title(tl!("PhotoStrike").to_owned())
     .button(PromptChoice::Proceed, tl!("Convert to Normal Layer").to_owned())
     .button(PromptChoice::Cancel, tl!("Cancel").to_owned())
     .tag(target);

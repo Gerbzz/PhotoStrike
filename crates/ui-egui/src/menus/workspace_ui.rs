@@ -994,7 +994,7 @@ const SAME_RATIO: f32 = 0.0005;
 /// after it (Append). Another open question is answered first.
 fn open_reset_par(app: &mut PhotocraftApp) -> Result<Value, String> {
     let prompt = StandardPrompt::custom(tl!("Replace current pixel aspect ratios with the default values?").to_owned())
-        .title(tl!("PhotoCraft").to_owned())
+        .title(tl!("PhotoStrike").to_owned())
         .icon(IconId::new("warning"))
         .button(PromptChoice::Proceed, tl!("OK").to_owned())
         .button(PromptChoice::Cancel, tl!("Cancel").to_owned())

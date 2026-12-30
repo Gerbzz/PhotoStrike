@@ -64,7 +64,7 @@
   </tr>
 </table>
 
-*The Windows desktop captures (`coastal-study.png` / `coastal-study.pstrike`, 1440 × 900) use sample artwork authored for this repository (historical Windows-alpha captures prior to the v2 camera icon update; current source embeds the v2 icon shown in the masthead). The Curves and Layer Styles previews render public-domain museum artwork through the shared engine (see [ATTRIBUTION.md](ATTRIBUTION.md)).*
+*The Windows desktop captures (`coastal-study.png` / `coastal-study.pstrike`, 1440 × 900) render sample artwork authored for this repository on Windows with the Spotify-dark + Strike Orange workspace palette and embedded v2 icon. The Curves and Layer Styles previews render public-domain museum artwork through the shared engine (see [ATTRIBUTION.md](ATTRIBUTION.md)).*
 
 ## Architecture & Development
 

@@ -47,7 +47,7 @@ pub fn invoke(app: &mut PhotocraftApp, id: &str, params: &Value) -> Option<Resul
         }
         RESET_ALL => {
             let prompt = StandardPrompt::custom(tl!("Restore the defaults for every tool?"))
-                .title(tl!("PhotoCraft"))
+                .title(tl!("PhotoStrike"))
                 .icon(IconId::new("warning"))
                 .button(PromptChoice::Proceed, tl!("OK"))
                 .button(PromptChoice::Cancel, tl!("Cancel"))

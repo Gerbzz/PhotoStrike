@@ -815,7 +815,6 @@ pub const SELECTION_MENU: &[Row] = selection_menu![
     Some(("Fill…", "edit.fill")),
     Some(("Stroke…", "edit.stroke")),
     Some(("Content-Aware Fill…", "edit.contentAwareFill")),
-    Some(("AI Fill…", "edit.generativeFill")),
 ];
 
 /// The Perspective Crop session's menu (#11805): Crop, then Cancel, no separator.
@@ -921,7 +920,7 @@ pub const COUNT_MENU: &[Row] = &[
 /// Right-click with the Content-Aware Move tool inside an active selection (#12194).
 pub const CAM_INSIDE_SELECTION_MENU: &[Row] = &[Some(("Color Range…", "select.colorRange")), Some(("Load Selection…", "select.loadSelection"))];
 
-/// The Patch tool's rows (#12122). Use Pattern stays greyed: the Patch tool has no pattern mode yet.
+/// The Patch tool's rows (#12122). Use Pattern patches the active selection with the current pattern.
 pub const PATCH_USE_PATTERN: &str = "canvasMenu.patch.usePattern";
 pub const PATCH_SOURCE: &str = "canvasMenu.patch.source";
 pub const PATCH_DESTINATION: &str = "canvasMenu.patch.destination";
@@ -947,6 +946,11 @@ fn patch_mode(command: &str) -> Option<&'static str> {
     }
 }
 
+/// The active pattern preset id for Patch › Use Pattern to Patch Selection.
+fn current_patch_pattern(app: &PhotocraftApp) -> Option<String> {
+    photocraft_engine::presets::patterns::current(&app.session).or(app.session.patterns.items.first()).map(|p| p.id.clone())
+}
+
 /// The selection menu as measured in the reference application with the Red Eye tool (#12577),
 /// the Object Selection tool (#12866), the Quick Selection tool (#12935), the Horizontal Type
 /// tool away from text (#12042) and the marquee and lasso tools (#19566), which add mode
@@ -957,7 +961,6 @@ pub const MEASURED_SELECTION_MENU: &[Row] = selection_menu![
     Some(("Fill…", "edit.fill")),
     Some(("Stroke…", "edit.stroke")),
     Some(("Content-Aware Fill…", "edit.contentAwareFill")),
-    Some(("AI Fill…", "edit.generativeFill")),
     Some(("Delete and Fill Selection", "edit.deleteAndFillSelection")),
 ];
 
@@ -1795,7 +1798,6 @@ fn selection_menu_mode_blocks(mode: ColorMode, command: &str) -> bool {
         | "layer.new.layerViaCut"
         | "layer.new.layer"
         | "edit.contentAwareFill"
-        | "edit.generativeFill"
         | "filter.lastFilter" => matches!(mode, ColorMode::Indexed | ColorMode::Bitmap),
         "edit.freeTransform" => mode == ColorMode::Bitmap,
         _ => false,
@@ -2242,9 +2244,15 @@ pub fn entry_enabled(app: &PhotocraftApp, menu: &CanvasToolMenu, command: &str) 
     if is_wand(menu) && (wand_size(command).is_some() || matches!(command, WAND_ADD | WAND_SUBTRACT | WAND_INTERSECT)) {
         return true;
     }
-    // The Patch mode rows set the options bar's mode; Use Pattern waits for a pattern patch (#12122).
+    // The Patch mode rows set the options bar's mode; Use Pattern runs `paint.patch` with the active pattern.
     if menu.tool == Tool::Patch && (patch_mode(command).is_some() || command == PATCH_USE_PATTERN) {
-        return inside_selection(menu) && patch_mode(command).is_some();
+        if !inside_selection(menu) {
+            return false;
+        }
+        if command == PATCH_USE_PATTERN {
+            return !app.ui.tool_options.patch_content_aware && current_patch_pattern(app).is_some();
+        }
+        return true;
     }
     // Inside the Content-Aware Move (#12194) and Patch (#12122) selection menus, Load Selection…
     // stays greyed until a selection channel (non-spot alpha channel) has been saved.
@@ -2634,6 +2642,14 @@ pub fn choose(app: &mut PhotocraftApp, ctx: &Context, command: &str) {
             }
             MenuKind::Tool if is_eyedropper(&menu) => choose_eyedropper(app, ctx, &menu, command),
             MenuKind::Tool if is_wand(&menu) && is_wand_row(command) => choose_wand(app, ctx, command),
+            // Use Pattern to Patch Selection runs `paint.patch` with the active pattern preset.
+            MenuKind::Tool if command == PATCH_USE_PATTERN => {
+                if let Some(id) = current_patch_pattern(app) {
+                    app.run("paint.patch", json!({ "pattern": id })).map(|_| ())
+                } else {
+                    Err("no pattern preset available".into())
+                }
+            }
             // A Patch mode row sets the options bar's Source / Destination choice (#12122).
             MenuKind::Tool if patch_mode(command).is_some() => {
                 app.ui.tool_options.patch_mode = patch_mode(command).unwrap_or("source").into();

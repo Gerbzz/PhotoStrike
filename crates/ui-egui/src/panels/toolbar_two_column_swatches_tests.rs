@@ -68,7 +68,7 @@ fn the_swatches_grow_in_two_columns_and_shrink_back_in_one() {
     assert!(rail.contains_rect(pair) && (pair.center().x - rail.center().x).abs() <= 1.0, "the pair is centred in the toolbar: {pair:?} in {rail:?}");
     let (default, swap) = (button(&h, "Default Foreground and Background Colors (D)"), button(&h, "Switch Foreground and Background Colors (X)"));
     assert!(default.right() <= swap.left() && swap.bottom() <= two[0].top() + 0.5, "the icons stay apart and off the swatches: {default:?} {swap:?} {two:?}");
-    let last = button(&h, "Add or generate images");
+    let last = button(&h, "Place Image…");
     assert!(pair.bottom() <= last.top() && last.bottom() <= rail.bottom(), "the toolbar is tall enough for all of its footer: {last:?} in {rail:?}");
 
     columns_button(&mut h, "Show in one column");

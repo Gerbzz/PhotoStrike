@@ -106,7 +106,7 @@ impl PendingUpdateFile {
     pub fn confirm(&self) -> Result<UpdateDocumentClaim, String> {
         self.confirm_file().map_err(|error| {
             crate::i18n::fmt(
-                tl!("PhotoCraft could not confirm the saved file: {error}. Use Save As to choose an unused filename."),
+                tl!("PhotoStrike could not confirm the saved file: {error}. Use Save As to choose an unused filename."),
                 &[("error", &error.to_string())],
             )
         })
@@ -122,7 +122,7 @@ impl PendingUpdateFile {
         let _directory = claim.owner.lease(parent, "directory", "")?;
         let (reader, identity) = read_protected_document(&resolved)?;
         if identity != claim.identity || content_digest(&reader)? != self.digest {
-            return Err(invalid("the file changed after PhotoCraft published it"));
+            return Err(invalid("the file changed after PhotoStrike published it"));
         }
         if photocraft_engine::file_cmds::destination_identity(Path::new(claim.path())).as_deref() != Some(resolved.as_path()) {
             return Err(invalid("the published file no longer has the same location"));
@@ -130,7 +130,7 @@ impl PendingUpdateFile {
         RealFs.sync_dir(resolved.parent().ok_or_else(|| invalid("the save destination has no parent directory"))?)?;
         let (file, identity) = read_document(&resolved)?;
         if identity != claim.identity {
-            return Err(invalid("the file changed after PhotoCraft published it"));
+            return Err(invalid("the file changed after PhotoStrike published it"));
         }
         let mut confirmed = claim.owner.pin_document(claim.path(), &resolved, parent, Arc::clone(&claim._name_lease), file, claim.identity.clone())?;
         confirmed.receiver_draft = claim.receiver_draft;
@@ -477,7 +477,7 @@ impl UpdateFileOwnership {
                     || registry.receiver_name.as_ref().is_some_and(|original| original == &key)
                     || !is_native_update_document_path(path)
                 {
-                    return Err(invalid("choose an unused PhotoCraft (.pcraft) file for the draft"));
+                    return Err(invalid("choose an unused PhotoStrike (.pstrike) or .pcraft file for the draft"));
                 }
             } else if mode == UpdateSaveMode::NewHandoffFile && registry.receiver_grant.is_some() {
                 return Err(invalid("only the source can save a new file for an uncommitted update"));
@@ -665,7 +665,7 @@ impl UpdateDestinationClaim {
     pub fn write_bytes(&self, bytes: &[u8], progress: &dyn Fn(f32)) -> io::Result<GuardedPublication> {
         let restricted = self.mode != UpdateSaveMode::Ordinary;
         if restricted && !photocraft_format::is_pcraft(bytes) {
-            return Err(invalid("the new file must use PhotoCraft format"));
+            return Err(invalid("the new file must use PhotoStrike format"));
         }
         self.with_directory(|| photocraft_format::atomic::atomic_write_guarded(&self.resolved, bytes, progress, &|| self.check(), restricted))
     }
@@ -673,7 +673,7 @@ impl UpdateDestinationClaim {
     pub fn write_encoded(&self, encoded: &photocraft_io::Encoded, progress: &dyn Fn(f32)) -> io::Result<GuardedPublication> {
         match encoded {
             photocraft_io::Encoded::Bytes(bytes) => self.write_bytes(bytes, progress),
-            photocraft_io::Encoded::Psd(_) if self.mode != UpdateSaveMode::Ordinary => Err(invalid("the new file must use PhotoCraft format")),
+            photocraft_io::Encoded::Psd(_) if self.mode != UpdateSaveMode::Ordinary => Err(invalid("the new file must use PhotoStrike format")),
             photocraft_io::Encoded::Psd(_) => self.with_directory(|| {
                 photocraft_format::atomic::atomic_write_stream_guarded(
                     &self.resolved,
@@ -688,7 +688,7 @@ impl UpdateDestinationClaim {
 
     pub fn published(&self, publication: GuardedPublication) -> Result<VerifiedUpdateSave, String> {
         let report = |error: io::Error| {
-            crate::i18n::fmt(tl!("The file was written. PhotoCraft could not renew its update claim: {error}"), &[("error", &error.to_string())])
+            crate::i18n::fmt(tl!("The file was written. PhotoStrike could not renew its update claim: {error}"), &[("error", &error.to_string())])
         };
         let mut directory = self.directory.lock().map_err(|_| report(io::Error::other("the update save reservation stopped")))?;
         if directory.is_none() {
@@ -699,7 +699,7 @@ impl UpdateDestinationClaim {
         self.check_mapping().map_err(report)?;
         let (file, observed) = read_document(&self.resolved).map_err(report)?;
         if written.windows_file_id.is_none() || written.windows_file_id != observed.windows_file_id || written.len != observed.len {
-            return Err(report(invalid("the destination no longer names the file PhotoCraft wrote")));
+            return Err(report(invalid("the destination no longer names the file PhotoStrike wrote")));
         }
         // A guarded writer denies other writers until we have captured the content proof.
         let digest = content_digest(&writer).map_err(report)?;

@@ -279,7 +279,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     fn a_ui_harness_has_no_updater_even_with_automatic_checks_on() {
         let mut app = app();
-        assert!(app.session.prefs().general.automatically_check_updates);
+        app.session.edit_prefs(|p| p.general.automatically_check_updates = true);
         assert!(app.updates_rt.updater.is_none(), "a harness must not construct the desktop updater");
         tick(&mut app);
         assert!(!app.ui.updates_open);
@@ -297,6 +297,12 @@ mod tests {
         let mut app = app();
         let ctx = app.ctx().clone();
         let command = "help.checkForUpdates";
+        if disable_updates() {
+            assert!(menus::row(menus::model(&mut app, &ctx).rows(), command).is_none(), "disabled updater omits Help > Check for Updates");
+            assert!(menus::invoke(&mut app, &ctx, command, serde_json::json!({})).is_err());
+            assert!(!app.ui.updates_open);
+            return;
+        }
         let menu_enabled = |app: &mut PhotocraftApp| menus::row(menus::model(app, &ctx).rows(), command).unwrap().enabled;
         app.updates_rt.updater = None;
         assert!(!menu_enabled(&mut app), "a desktop launch without an updater must keep the menu item disabled");
@@ -333,7 +339,7 @@ mod tests {
         let release = craft::update::Release {
             tag: "v99.0.0".into(),
             version: craft::update::parse_version("99.0.0"),
-            name: "PhotoCraft 99.0.0".into(),
+            name: "PhotoStrike 99.0.0".into(),
             html_url: "https://example.invalid/release".into(),
             ..Default::default()
         };
@@ -439,6 +445,17 @@ mod tests {
         };
 
         let started = call(&mut app, "ui.menu.invoke", serde_json::json!({"command": "help.checkForUpdates"}));
+        if disable_updates() {
+            assert_eq!(started["ok"], false, "disabled updates refuse help.checkForUpdates: {started}");
+            let exec = call(&mut app, "engine.execute", serde_json::json!({"command": "updates.status"}));
+            assert_eq!(exec["ok"], true, "updates.status stays pollable: {exec}");
+            app.services.automation_command =
+                Some(Box::new(|id, _| if id == "updates.status" { Err(photocraft_engine::EngineError::Other("denied by policy".into())) } else { Ok(()) }));
+            let denied = call(&mut app, "engine.execute", serde_json::json!({"command": "updates.status"}));
+            assert_eq!(denied["ok"], false, "{denied}");
+            assert!(denied["error"].as_str().is_some_and(|e| e.contains("denied by policy")), "{denied}");
+            return;
+        }
         assert_eq!(started["ok"], true, "{started}");
         assert_eq!(started["result"]["supported"], true);
         show(&mut app, &ctx);

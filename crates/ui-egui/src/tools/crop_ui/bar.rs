@@ -65,7 +65,7 @@ pub(crate) fn bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
         // The other decimal mark (#19767): the field kept the number in front of it.
         crate::tools::option_cells::invalid_entry_alert(app, ui, &entry);
     } else if let Some(range) = out.out_of_range {
-        let alert = Alert::range(tl!("PhotoCraft").to_owned(), &range, &Env::of(ui));
+        let alert = Alert::range(tl!("PhotoStrike").to_owned(), &range, &Env::of(ui));
         // An `Err` is the alert that was not opened because one is already up.
         let _ = app.framework.dialogs.open_unless_open(HostedAlert::new(alert));
     }

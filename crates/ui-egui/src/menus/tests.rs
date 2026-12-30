@@ -88,7 +88,7 @@ fn appearance_mode_import_and_settings_rows_do_what_they_say() {
             _ => None,
         })
     };
-    assert_eq!(row(&import), Some(false), "Import Theme… is greyed");
+    assert_eq!(row(&import), None, "Import Theme… stub is omitted from the Appearance submenu");
     let settings = ThemeChoice::Settings.command();
     assert_eq!(row(&settings), Some(true));
 

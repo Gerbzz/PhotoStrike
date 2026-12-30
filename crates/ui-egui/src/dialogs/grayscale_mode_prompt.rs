@@ -59,7 +59,7 @@ pub(crate) fn ask(app: &mut PhotocraftApp) -> Option<Result<DialogId, String>> {
     let (document, revision) = (state.doc.id, state.revision);
     if layered(&state.doc) {
         let prompt = StandardPrompt::custom(tl!(FLATTEN_QUESTION))
-            .title(tl!("PhotoCraft"))
+            .title(tl!("PhotoStrike"))
             .icon(IconId::new("warning"))
             .button(PromptChoice::Proceed, tl!("Flatten"))
             .button(PromptChoice::Cancel, tl!("Cancel"))
@@ -81,7 +81,7 @@ fn ask_discard(app: &mut PhotocraftApp, document: DocId, revision: u64, flatten:
     } else {
         StandardPrompt::custom(tl!(DISCARD_QUESTION)).icon(IconId::new("warning")).button(PromptChoice::Proceed, tl!("OK"))
     };
-    let prompt = prompt.title(tl!("PhotoCraft")).button(PromptChoice::Cancel, tl!("Cancel")).dont_show_again().tag(GrayscaleAsk {
+    let prompt = prompt.title(tl!("PhotoStrike")).button(PromptChoice::Cancel, tl!("Cancel")).dont_show_again().tag(GrayscaleAsk {
         document,
         revision,
         step: Step::Discard { flatten },

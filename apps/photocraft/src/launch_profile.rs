@@ -64,7 +64,7 @@ fn extra_install_roots(env: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
 pub fn profile_spec_with_extra(extra_forbidden_roots: Vec<PathBuf>) -> craft_nightly::AppProfileSpec {
     craft_nightly::AppProfileSpec {
         app_id: APP_ID,
-        display_name: "PhotoCraft",
+        display_name: "PhotoStrike",
         stable_dir_names: STABLE_DIR_NAMES,
         stable_package_id: "ai.storyteller.photocraft",
         nightly_package_id: "ai.storyteller.photocraft.nightly",

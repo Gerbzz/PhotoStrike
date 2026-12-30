@@ -25,7 +25,7 @@ const TIPS: [&str; 5] = [
     "Show Foreground/Background Colors",
     "Show Quick Mask Mode",
     "Show Screen Mode",
-    "Add or generate images",
+    "Place Image…",
 ];
 
 fn app() -> Box<PhotocraftApp> {

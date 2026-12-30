@@ -35,7 +35,7 @@ pub(super) fn ask(app: &mut PhotocraftApp, id: LayerId, x: f64, y: f64) -> bool 
         return false;
     }
     let prompt = StandardPrompt::custom(tl!("This type layer uses fonts that are not installed:").to_owned())
-        .title(tl!("PhotoCraft").to_owned())
+        .title(tl!("PhotoStrike").to_owned())
         .icon(IconId::new("warning"))
         .lines(missing.into_iter().map(Label::from))
         .paragraph(tl!("Replace sets them in the default font so you can edit now. Manage handles the missing fonts of the whole document.").to_owned())

@@ -239,3 +239,58 @@ fn every_palette_holds_text_contrast() {
         assert!(contrast(t.caption_close_text, t.caption_close) >= 4.0, "{kind:?}: close button glyph");
     }
 }
+
+/// PhotoStrike's Pro & Studio dark themes enforce pure neutral Spotify matte charcoal surfaces
+/// (R == G == B, zero blue/navy/purple cast), PWDS Strike Orange (#F97316) accents with WCAG AAA
+/// black text on filled primary buttons, and WCAG AA >= 4.5:1 text contrast on every surface.
+#[test]
+fn photostrike_themes_hold_spotify_neutral_dark_strike_orange_and_wcag_aa() {
+    let orange = Color32::from_rgb(0xF9, 0x73, 0x16);
+    for kind in [AppTheme::pro(), AppTheme::pro_medium(), AppTheme::studio()] {
+        let t = kind.tokens();
+        assert!(t.dark());
+        for (name, c) in [
+            ("chrome", t.chrome),
+            ("canvas", t.canvas),
+            ("dock", t.dock),
+            ("card", t.card),
+            ("card_border", t.card_border),
+            ("field", t.field),
+            ("field_border", t.field_border),
+            ("hover", t.hover),
+            ("pressed", t.pressed),
+            ("separator", t.separator),
+        ] {
+            assert!(c.r() == c.g() && c.g() == c.b(), "{kind:?} {name} must be pure neutral grey (R==G==B), got {c:?}");
+        }
+        assert_eq!(t.accent, orange, "{kind:?} accent must be PWDS Strike Orange");
+        assert_eq!(t.primary_bg, orange, "{kind:?} primary_bg must be PWDS Strike Orange");
+        assert_eq!(t.primary_text, Color32::BLACK, "{kind:?} primary_text on #F97316 must be pure black");
+        assert!(contrast(t.primary_text, t.primary_bg) >= 7.0, "{kind:?}: WCAG AAA primary button contrast");
+        for surface in [t.chrome, t.dock, t.card, t.field, t.hover] {
+            assert!(contrast(t.text, surface) >= 4.5, "{kind:?}: text on {surface:?}");
+            assert!(contrast(t.icon, surface) >= 4.5, "{kind:?}: icon on {surface:?}");
+            assert!(contrast(t.text_dim, surface) >= 4.5, "{kind:?}: dim text on {surface:?}");
+            assert!(contrast(t.text_faint, surface) >= 4.5, "{kind:?}: faint text on {surface:?}");
+            assert!(contrast(t.accent_text, surface) >= 4.5, "{kind:?}: accent_text on {surface:?}");
+        }
+    }
+    for kind in [AppTheme::pro_light_gray(), AppTheme::pro_light(), AppTheme::studio_light()] {
+        let t = kind.tokens();
+        assert!(!t.dark());
+        assert!(contrast(t.primary_text, t.primary_bg) >= 4.5, "{kind:?}: WCAG AA primary button contrast");
+        for surface in [t.chrome, t.dock, t.card, t.field] {
+            assert!(contrast(t.text, surface) >= 4.5, "{kind:?}: text on {surface:?}");
+            assert!(contrast(t.icon, surface) >= 4.5, "{kind:?}: icon on {surface:?}");
+            assert!(contrast(t.text_dim, surface) >= 4.5, "{kind:?}: dim text on {surface:?}");
+            assert!(contrast(t.text_faint, surface) >= 4.5, "{kind:?}: faint text on {surface:?}");
+            assert!(contrast(t.accent_text, surface) >= 4.5, "{kind:?}: accent_text on {surface:?}");
+        }
+    }
+    // Framework ThemeDef overrides exist for all four core ids.
+    for id in ["craft.artcraft", "craft.pro", "craft.pro-light-gray", "craft.studio"] {
+        let theme_id = ThemeId::parse(id).unwrap();
+        let def = framework_theme_override(&theme_id).unwrap_or_else(|| panic!("missing framework override for {id}"));
+        assert_eq!(def.id, theme_id);
+    }
+}

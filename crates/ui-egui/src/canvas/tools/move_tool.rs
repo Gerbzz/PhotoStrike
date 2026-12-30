@@ -338,7 +338,10 @@ fn press_at(app: &mut PhotocraftApp, p: [f64; 2], mods: Mods, style: ConstrainSt
     }
     // PLAN: `multiple_color_target` lives in `canvas/strokes.rs`; its owner may move it.
     if crate::canvas::strokes::multiple_color_target(app) {
-        app.ui.status = "Move and transforms on several color channels are not implemented yet".into();
+        let msg = tl!("Move and transform require the composite channel or a single channel.");
+        app.ui.status = msg.into();
+        app.ui.status_error = true;
+        crate::dialogs::alerts::alert(app, msg);
         return (ToolAction::Done, None);
     }
     // Auto-Select (or ⌘-click while it is off) picks the layer under the pointer first, not when
@@ -959,6 +962,9 @@ impl CanvasTool for MoveRun<'_> {
             Some((Kind::Marquee, _)) | None => {}
         }
         self.scope.with_app(|app| {
+            if crate::canvas::strokes::multiple_color_target(app) {
+                return Cursor::System(CursorIcon::NotAllowed);
+            }
             if crate::move_mods::copying(app, alt) {
                 return Cursor::System(CursorIcon::Copy);
             }

@@ -119,7 +119,7 @@ pub(crate) fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 fn off(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     let mut open = false;
     Stack::new().fill().show(ui, |ui, _| {
-        let _ = Notice::new(Tone::Neutral, tl!("AI agents may not use PhotoCraft now. Let them in Preferences › AI Integrations, then ask the agent here."))
+        let _ = Notice::new(Tone::Neutral, tl!("AI agents may not use PhotoStrike now. Let them in Preferences › AI Integrations, then ask the agent here."))
             .layout(NoticeLayout::Inline)
             .show(ui);
         open = Button::new(tl!("Open AI Integrations")).show(ui).clicked();
@@ -173,7 +173,7 @@ impl AgentTools for Document<'_> {
 
 /// The open document as the agent is told about it.
 fn summary(session: &photocraft_engine::Session) -> String {
-    let Some(st) = session.active() else { return "No document is open in PhotoCraft.".into() };
+    let Some(st) = session.active() else { return "No document is open in PhotoStrike.".into() };
     let doc = &st.doc;
     let mut lines = vec![format!(
         "Active document: \"{}\", {} x {} px, {} layers (document {} of {}).",
@@ -240,15 +240,15 @@ impl AgentContext for Context {
     }
 
     fn app_name(&self) -> &str {
-        "PhotoCraft"
+        "PhotoStrike"
     }
 
     fn instructions(&self) -> String {
-        "You work in PhotoCraft, an image editor, on the documents open in its window, through PhotoCraft's tools only. \
+        "You work in PhotoStrike, an image editor, on the documents open in its window, through PhotoStrike's tools only. \
          Each request starts with a summary of the active document. Look before you change: doc_inspect for the layers \
          and the selection, command_list for command ids and their parameters. Make changes with command_run or \
          command_batch, and check them with render_preview. Files open from and save to the agent folders only \
-         (agent_folders names them). Each change is a step in PhotoCraft's history, which the person can undo. \
+         (agent_folders names them). Each change is a step in PhotoStrike's history, which the person can undo. \
          Answer briefly and say what you changed."
             .into()
     }

@@ -58,8 +58,8 @@ pub(crate) fn open(app: &mut PhotocraftApp) -> DialogId {
                 "explanation",
                 tl!("A brush preset keeps everything such a tool preset keeps, and also shows a stroke preview and can be sorted into groups."),
             ),
-            Param::custom(LEARN_MORE, tl!("PhotoCraft tutorials"), |ui, _fields, cx| {
-                let shown = Link::new(tl!("PhotoCraft tutorials")).show(ui);
+            Param::custom(LEARN_MORE, tl!("PhotoStrike tutorials"), |ui, _fields, cx| {
+                let shown = Link::new(tl!("PhotoStrike tutorials")).show(ui);
                 if clicked(&shown.response) {
                     cx.request_action(LEARN_MORE);
                 }
@@ -94,7 +94,7 @@ pub(crate) fn run_ok(app: &mut PhotocraftApp, ctx: &egui::Context, result: Param
     let any = app.session.presets().tool_presets.iter().any(|t| photocraft_engine::presets::tools::converts_to_brush_preset(&t.tool));
     if !any {
         let alert = StandardPrompt::custom(tl!(photocraft_engine::presets::tools::NOTHING_TO_CONVERT).to_owned())
-            .title(tl!("PhotoCraft").to_owned())
+            .title(tl!("PhotoStrike").to_owned())
             .icon(IconId::new("info"))
             .button(PromptChoice::Proceed, tl!("OK").to_owned())
             .tag(NothingToConvert);

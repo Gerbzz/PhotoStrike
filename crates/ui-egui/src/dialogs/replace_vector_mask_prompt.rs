@@ -40,7 +40,7 @@ pub(crate) fn action_or_prompt(app: &mut PhotocraftApp, from: LayerId, to: Layer
     let (document, revision) = app.session.active().map(|state| (state.doc.id.0, state.revision))?;
     let request = ReplaceVectorMask { document, revision, from, to, copy, target };
     let mut prompt = StandardPrompt::custom(message.to_owned())
-        .title(tl!("PhotoCraft").to_owned())
+        .title(tl!("PhotoStrike").to_owned())
         .button(PromptChoice::Proceed, tl!("Yes").to_owned())
         .button(PromptChoice::Cancel, tl!("No").to_owned());
     if request.pref().is_some() {

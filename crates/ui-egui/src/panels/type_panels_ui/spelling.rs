@@ -326,7 +326,7 @@ fn ask(app: &mut PhotocraftApp, question: SpellAsk) {
             };
             // "Don't show again" starts unticked; what a ticked box does is not measured, so it changes nothing yet.
             StandardPrompt::custom(crate::i18n::fmt(template, &[("name", &name)]))
-                .title(tl!("PhotoCraft"))
+                .title(tl!("PhotoStrike"))
                 .icon(IconId::new("warning"))
                 .button(PromptChoice::Proceed, tl!("Skip"))
                 .button(PromptChoice::Cancel, tl!("Cancel"))
@@ -335,7 +335,7 @@ fn ask(app: &mut PhotocraftApp, question: SpellAsk) {
                 .tag(question)
         }
         SpellAsk::Complete => StandardPrompt::custom(tl!("Spell check complete."))
-            .title(tl!("PhotoCraft"))
+            .title(tl!("PhotoStrike"))
             .icon(IconId::new("info"))
             .button(PromptChoice::Proceed, tl!("OK"))
             .tag(question),

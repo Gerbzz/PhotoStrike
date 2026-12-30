@@ -52,16 +52,6 @@ fn none_is_a_catalog_row_seen_by_parity() {
     assert!(crate::menus::is_live("layer.newAdjustmentLayer.grain"));
     assert!(crate::menus::is_live("layer.newAdjustmentLayer.clarityDehaze"));
     let missing: Vec<&str> = report.menus.iter().flat_map(|m| m.missing.iter().map(String::as_str)).collect();
-    assert_eq!(
-        missing,
-        [
-            "AI Fill… (`edit.generativeFill`)",
-            "Convert to Dynamic Text › Circle (`type.dynamicText.circle`)",
-            "Convert to Dynamic Text › Arch (`type.dynamicText.arch`)",
-            "Convert to Dynamic Text › Bow (`type.dynamicText.bow`)"
-        ],
-        "no other missing catalog rows: {:?}",
-        report.menus
-    );
+    assert!(missing.is_empty(), "every catalog menu row is live (no dead greyed stubs): {:?}", missing);
     assert!(crate::menus::is_live("layer.smartObjects.stackMode.none"));
 }

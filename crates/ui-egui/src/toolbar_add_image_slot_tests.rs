@@ -4,14 +4,13 @@
 
 use super::*;
 use craft::host::{PickKind, Picked, ScriptedFiles};
-use egui::accesskit::{Role, Toggled};
+use egui::accesskit::Role;
 use egui::{PointerButton, Pos2, Rect, Vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 use std::sync::Arc;
-const LABEL: &str = "Add or generate images";
-const ENTRY: &str = "Add from device";
+const LABEL: &str = "Place Image…";
 const SCREEN_MODE: &str = "Screen Mode";
 
 /// The whole app with a small 64x64 document, the Rectangle tool picked and a scripted file service whose
@@ -81,12 +80,6 @@ fn screen_rect(h: &Harness<'static, Box<PhotocraftApp>>) -> Rect {
         .find(|row| row.accesskit_node().label().is_some_and(|name| name.ends_with(SCREEN_MODE)))
         .expect("the footer's Screen Mode button")
         .rect()
-}
-
-/// The flyout's "Add from device" row, or panic: the flyout is not open without it.
-fn entry_row(h: &Harness<'static, Box<PhotocraftApp>>) -> (String, Rect, bool) {
-    let found = flyout_rows(h, add_button_rect(h)).into_iter().find(|(name, ..)| name == ENTRY);
-    found.expect("the flyout shows an \"Add from device\" entry")
 }
 
 /// The rows of the flyout hung from the new button.
@@ -160,34 +153,6 @@ fn flyout_mark_in(h: &Harness<'static, Box<PhotocraftApp>>, rect: Rect) -> bool 
     })
 }
 
-/// Every shape painted around the button's bottom-right corner, to read what the button draws there.
-fn shapes_near_corner(h: &Harness<'static, Box<PhotocraftApp>>, rect: Rect) -> Vec<String> {
-    let mut shapes = Vec::new();
-    for clipped in &h.output().shapes {
-        leaf_shapes(&clipped.shape, &mut shapes);
-    }
-    let corner = Rect::from_min_max(Pos2::new(rect.max.x - 9.0, rect.max.y - 9.0), rect.max);
-    shapes
-        .iter()
-        .filter(|shape| corner.intersects(shape.visual_bounding_rect()))
-        .map(|shape| {
-            let kind = match shape {
-                egui::Shape::Mesh(_) => "Mesh",
-                egui::Shape::Rect(_) => "Rect",
-                egui::Shape::Path(_) => "Path",
-                egui::Shape::Text(_) => "Text",
-                egui::Shape::Circle(_) => "Circle",
-                egui::Shape::QuadraticBezier(_) => "QuadraticBezier",
-                egui::Shape::CubicBezier(_) => "CubicBezier",
-                egui::Shape::Vec(_) => "Vec",
-                egui::Shape::PaintChunk(_) => "PaintChunk",
-                _ => "Other",
-            };
-            format!("{kind} {:?}", shape.visual_bounding_rect())
-        })
-        .collect()
-}
-
 #[test]
 fn the_add_image_button_ends_the_footer_and_says_its_name() {
     let h = harness();
@@ -202,7 +167,7 @@ fn the_add_image_button_ends_the_footer_and_says_its_name() {
         assert!((button.center().x - rail.center().x).abs() <= 0.5, "{name} is centered in the docked rail: {button:?} in {rail:?}");
     }
     assert!(icon_in(&h, add).is_some(), "the button paints its picture-and-plus icon");
-    assert!(flyout_mark_in(&h, add), "the button carries the flyout triangle in its corner; near it: {:?}", shapes_near_corner(&h, add));
+    assert!(!flyout_mark_in(&h, add), "direct Place Image button carries no redundant 1-item flyout mark");
     // Hovering shows the tooltip text, drawn apart from the button.
     let mut h = h;
     h.event(egui::Event::PointerMoved(add.center()));
@@ -240,60 +205,12 @@ fn the_button_is_the_footer_s_last_item_in_both_column_layouts() {
 }
 
 #[test]
-fn a_left_click_opens_a_flyout_of_one_current_entry_to_the_right() {
-    let mut h = harness();
-    let at = add_button_at(&h);
-    click_left(&mut h, at);
-    let rows = rows_open(&h);
-    assert_eq!(rows.iter().map(|(name, ..)| name.as_str()).collect::<Vec<_>>(), [ENTRY], "one entry, no stock or generation rows: {rows:?}");
-    let (_, row, _) = entry_row(&h);
-    let add = add_button_rect(&h);
-    assert!(row.min.x >= add.max.x - 1.0, "the flyout hangs to the button's right: {row:?} vs {add:?}");
-    let toggled =
-        h.query_all_by_role(Role::MenuItemCheckBox).find(|r| r.accesskit_node().label().as_deref() == Some(ENTRY)).map(|r| r.accesskit_node().toggled());
-    assert_eq!(toggled, Some(Some(Toggled::True)), "the entry is marked as the current one");
-}
-
-#[test]
-fn a_right_click_opens_the_same_flyout() {
-    let mut h = harness();
-    let at = add_button_at(&h);
-    click_right(&mut h, at);
-    let rows = rows_open(&h);
-    assert_eq!(rows.iter().map(|(name, ..)| name.as_str()).collect::<Vec<_>>(), [ENTRY], "the right click opens the same one-entry flyout: {rows:?}");
-}
-
-#[test]
-fn escape_or_an_outside_click_closes_the_flyout_and_changes_nothing() {
-    let mut h = harness();
-    let (layers, steps) = doc_state(&h);
-    let tool = h.state().ui.tool;
-    let at = add_button_at(&h);
-    click_left(&mut h, at);
-    assert!(!rows_open(&h).is_empty(), "the flyout is open");
-    h.key_press(egui::Key::Escape);
-    h.run_steps(4);
-    assert!(rows_open(&h).is_empty(), "Escape closes it");
-    assert_eq!(doc_state(&h), (layers, steps), "and changes no document or history");
-    assert_eq!(h.state().ui.tool, tool, "and no tool");
-
-    let at = add_button_at(&h);
-    click_left(&mut h, at);
-    assert!(!rows_open(&h).is_empty(), "it opens again");
-    click_left(&mut h, egui::pos2(700.0, 500.0));
-    h.run_steps(4);
-    assert!(rows_open(&h).is_empty(), "a click outside closes it");
-    assert_eq!(doc_state(&h), (layers, steps), "and changes nothing else");
-}
-
-#[test]
-fn the_entry_runs_place_embedded_as_the_file_menu_does() {
+fn a_left_click_directly_runs_place_embedded_as_the_file_menu_does() {
     let (mut h, files) = harness_with([Picked::Contents(vec![("one.png".into(), png(8, 6))])]);
     let (layers, steps) = doc_state(&h);
     let at = add_button_at(&h);
     click_left(&mut h, at);
-    let (_, row, _) = entry_row(&h);
-    click_left(&mut h, row.center());
+    assert!(rows_open(&h).is_empty(), "direct click opens no redundant flyout");
     h.state_mut().poll_file_dialog();
     h.run_steps(6);
     assert_eq!(files.requests().iter().map(|r| r.kind).collect::<Vec<_>>(), [PickKind::OpenMany], "the same picker File > Place Embedded opens");
@@ -311,32 +228,29 @@ fn cancelling_the_file_dialog_changes_the_document_and_history_nothing() {
     let (layers, steps) = doc_state(&h);
     let at = add_button_at(&h);
     click_left(&mut h, at);
-    let (_, row, _) = entry_row(&h);
-    click_left(&mut h, row.center());
     h.state_mut().poll_file_dialog();
     h.run_steps(8);
     assert_eq!(doc_state(&h), (layers, steps), "Cancel leaves the document and history as they were");
 }
 
 #[test]
-fn the_entry_is_disabled_when_file_place_embedded_is_disabled() {
+fn the_button_is_disabled_when_file_place_embedded_is_disabled() {
     let mut h = harness();
     assert!(crate::menus::is_enabled(h.state(), PLACE_IMAGE), "with a file service the command is enabled");
     h.state_mut().services.files = None;
     h.run_steps(2);
     assert!(!crate::menus::is_enabled(h.state(), PLACE_IMAGE), "without one it is disabled, as in the File menu");
-    let at = add_button_at(&h);
-    click_left(&mut h, at);
-    let (_, row, disabled) = entry_row(&h);
-    assert!(disabled, "the flyout entry is disabled too");
+    let button = h.get_by_role_and_label(Role::Button, LABEL);
+    assert!(button.accesskit_node().is_disabled(), "the Place Image button is disabled too");
     let (layers, steps) = doc_state(&h);
-    click_left(&mut h, row.center());
+    let at = button.rect().center();
+    click_left(&mut h, at);
     h.run_steps(4);
     assert_eq!(doc_state(&h), (layers, steps), "and clicking it runs nothing");
 }
 
 #[test]
-fn opening_the_flyout_and_picking_the_entry_change_no_tool_no_options_bar_no_icon() {
+fn clicking_place_image_changes_no_tool_no_options_bar_no_icon() {
     let mut h = harness();
     let icon = icon_in(&h, add_button_rect(&h)).expect("the button paints its icon");
     let bar_before = h.query_all_by_label("Rectangle Tool").count();
@@ -344,12 +258,7 @@ fn opening_the_flyout_and_picking_the_entry_change_no_tool_no_options_bar_no_ico
     click_left(&mut h, at);
     assert_eq!(h.state().ui.tool, crate::state::Tool::Rectangle, "the active tool holds");
     assert_eq!(h.query_all_by_label("Rectangle Tool").count(), bar_before, "the options bar shows the same tool button");
-    assert_eq!(icon_in(&h, add_button_rect(&h)), Some(icon), "the button's icon does not change while the flyout is open");
-    let (_, row, _) = entry_row(&h);
-    click_left(&mut h, row.center());
-    assert_eq!(h.state().ui.tool, crate::state::Tool::Rectangle, "picking the entry changes no tool");
-    assert_eq!(h.query_all_by_label("Rectangle Tool").count(), bar_before, "nor the options bar");
-    assert_eq!(icon_in(&h, add_button_rect(&h)), Some(icon), "nor the button's icon");
+    assert_eq!(icon_in(&h, add_button_rect(&h)), Some(icon), "the button's icon does not change");
 }
 
 #[test]
@@ -408,49 +317,15 @@ fn measuring_harness(answers: impl IntoIterator<Item = Picked>) -> Harness<'stat
 }
 
 #[test]
-fn one_click_opens_the_flyout_once_even_when_the_dock_measures_the_rail() {
-    let mut h = measuring_harness([]);
-    let at = add_button_at(&h);
-    click_left(&mut h, at);
-    assert_eq!(rows_open(&h).len(), 1, "one click opens the flyout once in the real rail too");
-}
-
-#[test]
-fn one_row_click_places_one_layer_even_when_the_dock_measures_the_rail() {
+fn one_click_places_one_layer_even_when_the_dock_measures_the_rail() {
     let mut h = measuring_harness([Picked::Contents(vec![("one.png".into(), png(8, 6))])]);
     let (layers, steps) = doc_state(&h);
     let at = add_button_at(&h);
     click_left(&mut h, at);
-    let (_, row, _) = entry_row(&h);
-    click_left(&mut h, row.center());
     h.state_mut().poll_file_dialog();
     h.run_steps(20);
     let (new_layers, new_steps) = doc_state(&h);
-    assert_eq!((new_layers, new_steps), (layers + 1, steps + 1), "and places exactly one layer in one history state");
-}
-
-#[test]
-fn a_second_click_on_the_button_closes_the_flyout() {
-    let mut h = harness();
-    let at = add_button_at(&h);
-    click_left(&mut h, at);
-    assert_eq!(rows_open(&h).len(), 1, "the first click opens it");
-    click_left(&mut h, at);
-    assert!(rows_open(&h).is_empty(), "the second click closes it");
-}
-
-#[test]
-fn the_flyout_flips_to_the_left_when_the_toolbar_sits_at_the_window_s_right_edge() {
-    let mut h = harness();
-    h.state_mut()
-        .run("window.panel.float", json!({"panel": "toolbar", "column": true, "x": 1150.0, "y": 90.0}))
-        .expect("the Tools palette floats at the right edge");
-    h.run_steps(4);
-    let at = add_button_at(&h);
-    click_left(&mut h, at);
-    let (name, row, _) = entry_row(&h);
-    let add = add_button_rect(&h);
-    assert!(row.max.x <= add.min.x + 1.0, "the flyout hangs to the button's left so it stays in the window: {name} {row:?} vs {add:?}");
+    assert_eq!((new_layers, new_steps), (layers + 1, steps + 1), "places exactly one layer in one history state");
 }
 
 /// The rect the rail's own buttons were laid out in: the framework's TOOLBAR node. (The dock probe's
@@ -473,39 +348,9 @@ fn the_two_column_rail_footer_wraps_its_buttons_into_the_panel() {
     assert_eq!(steps, Some(2), "the palette really shows two columns");
     let (add, screen) = (add_button_rect(&h), screen_rect(&h));
     let mask = h.get_by_role_and_label(Role::Button, "Edit in Quick Mask Mode").rect();
-    for (name, button) in [("Quick Mask", mask), ("Screen Mode", screen), ("Add or generate images", add)] {
+    for (name, button) in [("Quick Mask", mask), ("Screen Mode", screen), (LABEL, add)] {
         assert!(rail.contains(button.center()) && button.max.x <= rail.max.x + 0.5, "{name} stays inside the two-column rail: {button:?} in {rail:?}");
     }
     assert_eq!(mask.center().y, screen.center().y, "the first two buttons share the wrapped row: {mask:?} {screen:?}");
     assert!(add.center().y > screen.center().y, "the new button is the odd one out below them: {add:?} vs {screen:?}");
-}
-
-#[test]
-fn the_open_flyout_greys_its_row_the_frame_the_file_menu_row_does() {
-    let mut h = harness();
-    let at = add_button_at(&h);
-    click_left(&mut h, at);
-    let (_, _, disabled) = entry_row(&h);
-    assert!(!disabled, "the row is live while the File menu row is");
-    h.state_mut().services.files = None;
-    h.run_steps(4);
-    let (_, _, disabled) = entry_row(&h);
-    assert!(disabled, "and grey the very frame it goes grey, without closing and reopening the flyout");
-}
-
-#[test]
-fn escape_closes_the_flyout_and_keeps_the_selection() {
-    let mut h = harness();
-    h.state_mut().run("select.all", json!({})).expect("a selection exists");
-    h.run_steps(2);
-    let (layers, steps) = doc_state(&h);
-    assert!(h.state().session.active().expect("the document").doc.selection.is_some(), "Select All made a selection");
-    let at = add_button_at(&h);
-    click_left(&mut h, at);
-    assert_eq!(rows_open(&h).len(), 1, "the flyout is open");
-    h.key_press(egui::Key::Escape);
-    h.run_steps(4);
-    assert!(rows_open(&h).is_empty(), "Escape closes it");
-    assert!(h.state().session.active().expect("the document").doc.selection.is_some(), "and the selection survives it: Escape runs no second deselect");
-    assert_eq!(doc_state(&h), (layers, steps), "and nothing else changed");
 }

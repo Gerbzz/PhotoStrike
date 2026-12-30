@@ -93,7 +93,7 @@ pub(super) const SHOW: [(&str, &str, &str); 5] = [
     ("showColors", "fg-bg-colors", "Show Foreground/Background Colors"),
     ("showQuickMask", "quick-mask-off", "Show Quick Mask Mode"),
     ("showScreenMode", "app_window", "Show Screen Mode"),
-    ("showAddImages", "image-plus", "Add or generate images"),
+    ("showAddImages", "image-plus", "Place Image…"),
 ];
 
 /// The checkbox's field and `edit.toolbar` flag.

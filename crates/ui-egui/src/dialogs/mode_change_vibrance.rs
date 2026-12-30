@@ -21,7 +21,7 @@ pub(crate) fn ask(app: &mut PhotocraftApp, command: &str) -> Option<Result<Dialo
         return None;
     }
     let prompt = StandardPrompt::custom(tl!("Changing modes will discard an adjustment layer; change mode anyway?"))
-        .title(tl!("PhotoCraft"))
+        .title(tl!("PhotoStrike"))
         .icon(IconId::new("warning"))
         .button(PromptChoice::Proceed, tl!("OK"))
         .button(PromptChoice::Cancel, tl!("Cancel"))

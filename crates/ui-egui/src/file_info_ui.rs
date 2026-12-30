@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 use craft::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
 use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
 use craft::ui::contract::{
     ActivateOn, Bind, CollectionEvent, Lazy, Props as _, SaveKey, Scroll, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
 };
@@ -651,13 +650,6 @@ impl StackDialog for FileInfoDialog {
             .collection_body(true)
             .accept_stays_open(true)
             .ok_enabled(!waiting)
-            .footer_extra(|ui| {
-                // These future File Info subdialogs are outside #13828; don't invent their behaviour.
-                Row::new().show(ui, |ui, _| {
-                    Button::new(tl!("Preferences")).enabled(false).show(ui);
-                    Button::new(tl!("Template Folder")).enabled(false).show(ui);
-                });
-            })
             .shaped(|dialog| {
                 dialog.id(dialog_id(COMMAND)).resizable(true).overlay(|overlay| {
                     // design: allow[literal-size/vec2](File Info's resizable opening and minimum sizes in points)

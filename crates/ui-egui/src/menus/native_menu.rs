@@ -19,7 +19,7 @@ use crate::i18n::{Lang, language_scope, tr};
 use crate::menus::items;
 
 /// The name the app menu, About, Hide and Quit show.
-pub const APP_NAME: &str = "PhotoCraft";
+pub const APP_NAME: &str = "PhotoStrike";
 
 /// The Mac menu layout in the saved interface language.
 #[cfg(any(target_os = "macos", test))]

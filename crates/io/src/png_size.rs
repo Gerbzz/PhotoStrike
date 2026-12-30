@@ -20,14 +20,14 @@ pub(crate) fn refusal(bytes: &[u8], limits: &codecs::Limits, e: IoError) -> IoEr
         } else {
             format!("{} × {} px", grouped(u64::from(limits.max_width)), grouped(u64::from(limits.max_height)))
         };
-        return IoError::Unsupported(format!("this PNG is {size}; PhotoCraft opens PNGs up to {side}"));
+        return IoError::Unsupported(format!("this PNG is {size}; PhotoStrike opens PNGs up to {side}"));
     }
     let pixels = u64::from(w).saturating_mul(u64::from(h));
     if pixels <= limits.max_pixels {
         return e;
     }
     let power = if limits.max_pixels.is_power_of_two() { format!(" (2^{})", limits.max_pixels.trailing_zeros()) } else { String::new() };
-    IoError::Unsupported(format!("this PNG is {size} ({}); PhotoCraft opens PNGs up to {} px{power}", amount(pixels), grouped(limits.max_pixels)))
+    IoError::Unsupported(format!("this PNG is {size} ({}); PhotoStrike opens PNGs up to {} px{power}", amount(pixels), grouped(limits.max_pixels)))
 }
 
 /// `n` with its thousands separated by commas.

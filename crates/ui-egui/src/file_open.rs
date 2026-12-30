@@ -510,7 +510,7 @@ impl PhotocraftApp {
             .or_else(|| err.strip_prefix(&name_prefix))
             .unwrap_or(err);
         if unrecognized_open_reason(reason) {
-            crate::i18n::fmt(tl!("Could not open \"{name}\" because PhotoCraft does not recognize this type of file."), &[("name", &name)])
+            crate::i18n::fmt(tl!("Could not open \"{name}\" because PhotoStrike does not recognize this type of file."), &[("name", &name)])
         } else {
             let template = "Couldn't open {name}: {error}";
             crate::i18n::fmt(tl!(template), &[("name", &name), ("error", reason)])
@@ -523,7 +523,7 @@ impl PhotocraftApp {
             return;
         }
         let id = crate::jobs_ui::open_failure_id(self);
-        self.framework.dialogs.open(OpenFailureAlert { id, alert: HostedAlert::new(Alert::new("PhotoCraft", failures.join("\n"))) });
+        self.framework.dialogs.open(OpenFailureAlert { id, alert: HostedAlert::new(Alert::new("PhotoStrike", failures.join("\n"))) });
     }
 
     /// Start queued batch opens while job slots are free, in the order given: a refusal at the

@@ -52,7 +52,7 @@ fn inside_the_selection_the_patch_rows_show_in_the_reference_order() {
         Some("Load Selection…"),
     ];
     assert_eq!(shown(&entries), want.map(|l| l.map(String::from)));
-    assert!(!enabled(&entries, "Use Pattern to Patch Selection"), "no pattern patch exists yet: greyed");
+    assert!(enabled(&entries, "Use Pattern to Patch Selection"), "Use Pattern is wired and live in Normal patch mode");
     assert!(enabled(&entries, "Use Patch as Source") && enabled(&entries, "Use Patch as Destination"));
     assert!(enabled(&entries, "Color Range…"));
     assert!(!enabled(&entries, "Load Selection…"), "no selection saved: greyed");
@@ -96,10 +96,19 @@ fn the_mode_rows_set_the_options_bar_mode_and_nothing_else() {
     assert_eq!(app.session.journal.len(), journal, "the mode rows run no command");
     assert_eq!(app.ui.tool, Tool::Patch);
 
-    // Use Pattern is greyed, so choosing it does nothing.
+    // Use Pattern is live in Normal mode and applies a pattern patch to the selection.
+    assert!(open_here(&mut app, Tool::Patch, [12.0, 12.0]));
+    let menu = app.ui.canvas_tool_menu.clone().unwrap();
+    assert!(available(&app, &menu, PATCH_USE_PATTERN));
+    pick(&mut app, PATCH_USE_PATTERN);
+    assert!(app.ui.canvas_tool_menu.is_none());
+    assert!(app.session.journal.len() > journal, "Use Pattern applied a real paint.patch step");
+    // In Content-Aware mode Use Pattern is disabled.
+    app.ui.tool_options.patch_content_aware = true;
     assert!(open_here(&mut app, Tool::Patch, [12.0, 12.0]));
     let menu = app.ui.canvas_tool_menu.clone().unwrap();
     assert!(!available(&app, &menu, PATCH_USE_PATTERN));
+    app.ui.tool_options.patch_content_aware = false;
     // Outside the selection the mode rows aren't offered.
     assert!(open_here(&mut app, Tool::Patch, [26.0, 26.0]));
     let menu = app.ui.canvas_tool_menu.clone().unwrap();

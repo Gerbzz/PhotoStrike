@@ -22,7 +22,7 @@ struct ResetWarningDialogs;
 struct ResetPreferencesOnQuit;
 
 /// The default title for app alerts.
-const TITLE: &str = "PhotoCraft";
+const TITLE: &str = "PhotoStrike";
 
 /// Shows `alert` on the host. One alert is open at a time, and the same message opened again while it
 /// is up adds nothing: the open alert's id comes back.
@@ -115,7 +115,7 @@ pub(crate) fn ask_reset_warning_dialogs(app: &mut PhotocraftApp) {
 }
 
 pub(crate) fn ask_reset_preferences_on_quit(app: &mut PhotocraftApp) {
-    let prompt = StandardPrompt::custom(tl!("Reset preferences when you next quit PhotoCraft?"))
+    let prompt = StandardPrompt::custom(tl!("Reset preferences when you next quit PhotoStrike?"))
         .title(tl!("Preferences"))
         .icon(IconId::new("info"))
         .button(PromptChoice::Proceed, tl!("OK"))

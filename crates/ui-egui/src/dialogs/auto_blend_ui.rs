@@ -106,7 +106,7 @@ pub fn open(app: &mut PhotocraftApp) -> DialogId {
         ParamDialog::command(COMMAND, title.clone(), rows.clone())
             .values(Bind::bound(fields))
             .alt_resets(false)
-            .alert_title(tl!("PhotoCraft"))
+            .alert_title(tl!("PhotoStrike"))
             .shaped(|dialog| dialog.button_place(ButtonPlace::Side))
     })
 }

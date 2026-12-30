@@ -94,6 +94,26 @@ struct Facts {
     has_artboards: bool,
 }
 
+/// Canvas fill picks offered in Document › Canvas › Fill when no Background layer exists.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum CanvasFillPick {
+    Transparent,
+    White,
+    Black,
+    BackgroundColor,
+}
+
+impl CanvasFillPick {
+    fn fill_contents(self) -> Option<&'static str> {
+        match self {
+            Self::Transparent => None,
+            Self::White => Some("white"),
+            Self::Black => Some("black"),
+            Self::BackgroundColor => Some("backgroundColor"),
+        }
+    }
+}
+
 /// The Canvas section's body: size in the ruler unit, orientation, resolution, mode, depth and fill.
 fn canvas_section(ui: &mut egui::Ui, run: &mut Vec<(String, Value)>, f: &Facts, kind: UnitKind) {
     let extent = [f64::from(f.width), f64::from(f.height)];
@@ -176,11 +196,29 @@ fn canvas_section(ui: &mut egui::Ui, run: &mut Vec<(String, Value)>, f: &Facts, 
     {
         run.push(((*id).to_string(), Value::Null));
     }
-    // The canvas fill is only editable for documents without a Background layer.
-    let fills = [Entry::new(0u8, tl!("Background Color"))];
-    Field::new(tl!("Fill")).enabled(!f.has_background).show(ui, |ui, _| {
-        Select::new(tl!("Fill"), Bind::given(0u8), &fills).enabled(!f.has_background).show(ui);
-    });
+    // The canvas fill is editable on documents without a Background layer and creates a real filled Background layer.
+    if f.has_background {
+        let fills = [Entry::new(CanvasFillPick::BackgroundColor, tl!("Background Color"))];
+        Field::new(tl!("Fill")).enabled(false).show(ui, |ui, _| {
+            Select::new(tl!("Fill"), Bind::given(CanvasFillPick::BackgroundColor), &fills).enabled(false).show(ui);
+        });
+    } else {
+        let fills = [
+            Entry::new(CanvasFillPick::Transparent, tl!("Transparent")),
+            Entry::new(CanvasFillPick::White, tl!("White")),
+            Entry::new(CanvasFillPick::Black, tl!("Black")),
+            Entry::new(CanvasFillPick::BackgroundColor, tl!("Background Color")),
+        ];
+        let picked = Field::new(tl!("Fill"))
+            .show(ui, |ui, _| Select::new(tl!("Fill"), Bind::given(CanvasFillPick::Transparent), &fills).show(ui).events)
+            .inner
+            .unwrap_or_default();
+        if let Some(choice) = picked.committed().copied()
+            && let Some(contents) = choice.fill_contents()
+        {
+            run.push(("__doc.fillBackground".to_string(), json!({"contents": contents})));
+        }
+    }
 }
 
 /// A group of icon toggles for view commands, each named and enabled by its command. An icon-only button's
@@ -233,12 +271,34 @@ pub fn properties(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     });
     let ctx = ui.ctx().clone();
     for (id, params) in run {
+        if id == "__doc.fillBackground" {
+            if let Some(contents) = params.get("contents").and_then(Value::as_str) {
+                let outcome = apply_canvas_background_fill(app, contents);
+                if let Err(e) = outcome {
+                    app.ui.status = e;
+                    app.ui.status_error = true;
+                }
+            }
+            continue;
+        }
         let params = if params.is_null() { json!({}) } else { params };
         if let Err(e) = crate::menus::invoke(app, &ctx, &id, params) {
             app.ui.status = e;
             app.ui.status_error = true;
         }
     }
+}
+
+/// Creates a bottom raster layer filled with `contents` ("white", "black", or "backgroundColor")
+/// and converts it into the document's Background layer.
+fn apply_canvas_background_fill(app: &mut PhotocraftApp, contents: &str) -> Result<(), String> {
+    let created = app.run("layer.new.layer", json!({"name": "Background"}))?;
+    let layer_id = created["layer"].as_u64().ok_or_else(|| "could not create background layer".to_string())?;
+    app.run("layer.select", json!({"layer": layer_id}))?;
+    app.run("edit.fill", json!({"contents": contents}))?;
+    let _ = app.run("layer.arrange.sendToBack", json!({}));
+    app.run("layer.new.backgroundFromLayer", json!({"layer": layer_id}))?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -338,9 +398,9 @@ mod tests {
         use crate::i18n::{Lang, fixture_lang, with_language};
         use egui::accesskit::Role;
 
-        let catalog = "\tRGB Color\tRGB 颜色\n\t8 Bits/Channel\t8 位/通道\n\tPixels\t像素\n";
-        let zh = fixture_lang("zh-hans", catalog);
-        for (lang, expected) in [(Lang::EN, ["RGB Color", "8 Bits/Channel", "Pixels"]), (zh, ["RGB 颜色", "8 位/通道", "像素"])] {
+        let catalog = "\tRGB Color\tCouleur RVB\n\t8 Bits/Channel\t8 bits/couche\n\tPixels\tPixels (FR)\n";
+        let fr = fixture_lang("fr", catalog);
+        for (lang, expected) in [(Lang::EN, ["RGB Color", "8 Bits/Channel", "Pixels"]), (fr, ["Couleur RVB", "8 bits/couche", "Pixels (FR)"])] {
             with_language(lang, || {
                 let h = harness(420.0);
                 for (name, value) in ["Color Mode", "Depth", "Units"].into_iter().zip(expected) {
@@ -348,5 +408,18 @@ mod tests {
                 }
             });
         }
+    }
+
+    #[test]
+    fn canvas_fill_creates_background_layer_on_transparent_document() {
+        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        app.run("file.new", json!({"width": 32, "height": 24, "background": "transparent"})).unwrap();
+        let has_bg = |app: &PhotocraftApp| {
+            let st = app.session.active().unwrap();
+            st.doc.layers.first().is_some_and(|l| is_background(&st.doc, l))
+        };
+        assert!(!has_bg(&app), "transparent doc starts without a Background layer");
+        apply_canvas_background_fill(&mut app, "white").unwrap();
+        assert!(has_bg(&app), "picking White in Document > Canvas > Fill creates a Background layer");
     }
 }

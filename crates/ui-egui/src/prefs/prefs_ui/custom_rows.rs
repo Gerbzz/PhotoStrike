@@ -271,7 +271,7 @@ fn type_engine_note(ui: &mut egui::Ui) {
     Row::new().show(ui, |ui, _| {
         Icon::new(IconSpec::svg(IconId::new("info"))).label(tl!("Text Engine")).show(ui);
         Text::new(tl!(
-            "PhotoCraft sets every type layer with one text engine: it shapes complex scripts and mixes right-to-left with left-to-right text on the same line."
+            "PhotoStrike sets every type layer with one text engine: it shapes complex scripts and mixes right-to-left with left-to-right text on the same line."
         ))
         .show(ui);
     });
@@ -733,7 +733,7 @@ fn raw_resolution_row(ui: &mut egui::Ui, draft: &mut SettingsDraft) {
             // The sentence of a value with a unit: the reference words this field's alert with "A value".
             let (low, high) = (env.units().number(lo, 0..=0), env.units().number(hi, 0..=0));
             let message = env.words::<TextWords>().range_value.fill(&[("low", low.as_str()), ("high", high.as_str())]);
-            ui.data_mut(|data| data.insert_temp(range_alert_id(), RangeNotice { title: "PhotoCraft".into(), message, ..Default::default() }));
+            ui.data_mut(|data| data.insert_temp(range_alert_id(), RangeNotice { title: "PhotoStrike".into(), message, ..Default::default() }));
         }
         let picked = Select::new(tl!("Resolution Unit"), Bind::given(unit), &units).sizing(Sizing::Content).show(ui);
         if let Some(next) = picked.events.committed() {
@@ -1321,7 +1321,7 @@ fn memory_percent_row(ui: &mut egui::Ui, draft: &mut SettingsDraft) {
     let mut percent = Some(f64::from(stored.unwrap_or(70)));
     let (was_on, was) = (on, percent);
     let tip = tl!(
-        "Limits all of PhotoCraft to this share of the computer's memory; the per-document limit above still applies to each document's History. At the default 70% with the default limit, PhotoCraft sizes itself to the memory it finds free. Applies at once."
+        "Limits all of PhotoStrike to this share of the computer's memory; the per-document limit above still applies to each document's History. At the default 70% with the default limit, PhotoStrike sizes itself to the memory it finds free. Applies at once."
     );
     Row::new().show(ui, |ui, _| {
         Checkbox::new(Bind::bound(&mut on)).label(tl!("Memory Usage Percent")).tooltip(tip).show(ui);
@@ -1387,7 +1387,7 @@ impl PrefsCustom {
         help(ui, tl!("Applies at next launch."));
         Section::new(tl!("Advanced")).initially_open(false).show(ui, |ui, _| {
             let backend: String = draft.get(GPU_BACKEND).unwrap_or_else(|| "auto".into());
-            let tip = tl!("The graphics interface PhotoCraft draws through; Auto picks one that works here. Applies at next launch.");
+            let tip = tl!("The graphics interface PhotoStrike draws through; Auto picks one that works here. Applies at next launch.");
             if let Some(next) = choose_with_tip(ui, tl!("GPU Backend"), "graphics-backend", backend.clone(), &backend_choices(&backend), Some(tip)) {
                 draft.set(GPU_BACKEND, &next);
             }
@@ -1523,10 +1523,10 @@ impl PrefsCustom {
         }
         if let Some(note) = ui.data(|data| data.get_temp::<AppearanceNote>(note_id)) {
             let text = match note {
-                AppearanceNote::OwnChoice => tl!("PhotoCraft can't keep an appearance of its own yet: these settings apply to all Craft apps."),
-                AppearanceNote::ContrastMotion => tl!("PhotoCraft doesn't follow Contrast and Motion yet."),
-                AppearanceNote::Import => tl!("PhotoCraft can't import theme files yet."),
-                AppearanceNote::Remove => tl!("PhotoCraft can't remove theme files yet."),
+                AppearanceNote::OwnChoice => tl!("PhotoStrike can't keep an appearance of its own yet: these settings apply to all Strike Suite apps."),
+                AppearanceNote::ContrastMotion => tl!("PhotoStrike doesn't follow Contrast and Motion yet."),
+                AppearanceNote::Import => tl!("PhotoStrike can't import theme files yet."),
+                AppearanceNote::Remove => tl!("PhotoStrike can't remove theme files yet."),
             };
             Notice::new(Tone::Warn, Label::from(text.to_string())).layout(NoticeLayout::Inline).show(ui);
         }
@@ -1691,7 +1691,7 @@ fn scratch_disks_row(ui: &mut egui::Ui, draft: &mut SettingsDraft) {
         let dir = scratch.dir.as_deref().map(|p| p.display().to_string()).unwrap_or_else(|| tl!("Unknown").into());
         let warning = crate::i18n::fmt(
             tl!(
-                "The current scratch directory ({path}) doesn't report its free space, so PhotoCraft can't stop before it fills up, and large files get no extra room from it without a Scratch Size Limit. This warning applies to the current configuration; changes above take effect on Apply or OK. Set a limit or use a local disk."
+                "The current scratch directory ({path}) doesn't report its free space, so PhotoStrike can't stop before it fills up, and large files get no extra room from it without a Scratch Size Limit. This warning applies to the current configuration; changes above take effect on Apply or OK. Set a limit or use a local disk."
             ),
             &[("path", &dir)],
         );

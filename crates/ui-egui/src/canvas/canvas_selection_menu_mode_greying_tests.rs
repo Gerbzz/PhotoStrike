@@ -8,13 +8,12 @@ use super::count_tests::{call, right_click};
 use super::{MEASURED_SELECTION_MENU, MenuKind, Tool, rows};
 use crate::PhotocraftApp;
 
-const GREY_IN_BOTH: [&str; 7] = [
+const GREY_IN_BOTH: [&str; 6] = [
     "select.selectAndMask",
     "layer.new.layerViaCopy",
     "layer.new.layerViaCut",
     "layer.new.layer",
     "edit.contentAwareFill",
-    "edit.generativeFill",
     "filter.lastFilter",
 ];
 
@@ -91,13 +90,9 @@ fn marquee_and_lasso_grey_the_measured_rows_in_indexed_and_bitmap() {
     }
 }
 
-/// AI Fill… has no command yet (#41), so its row is greyed in every mode: the mode rule is checked
-/// on its own, so that it holds once the command exists.
 #[test]
-fn the_mode_rule_greys_ai_fill_in_indexed_and_bitmap_only() {
-    for (mode, greyed) in [(ColorMode::Indexed, true), (ColorMode::Bitmap, true), (ColorMode::Rgb, false), (ColorMode::Grayscale, false)] {
-        assert_eq!(super::selection_menu_mode_blocks(mode, "edit.generativeFill"), greyed, "{mode:?}");
-    }
+fn dead_ai_fill_stub_is_absent_from_selection_menu() {
+    assert!(!MEASURED_SELECTION_MENU.iter().flatten().any(|(_, id)| *id == "edit.generativeFill"));
 }
 
 #[test]

@@ -20,7 +20,7 @@ use photocraft_codecs::{JpegFormat, TiffCompression};
 use photocraft_io::{DdsCompression, DpxBits, TgaBits};
 use serde_json::Value;
 
-/// photocraft-cli: headless PhotoCraft
+/// photocraft-cli: headless PhotoStrike
 #[derive(Parser)]
 #[command(name = "photocraft-cli", version = photocraft_engine::build_info::long_version_static(), propagate_version = true, arg_required_else_help = true)]
 #[command(after_help = "A series of pictures or many steps? Use `serve`, which keeps one session open.")]

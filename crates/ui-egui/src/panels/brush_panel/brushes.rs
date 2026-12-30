@@ -337,7 +337,7 @@ pub(crate) fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
             BrushesEvent::Picks(picks, keys) => run_picks(app, picks, &keys),
             BrushesEvent::OutOfRange(alert) => crate::tools::option_cells::range_alert(app, ui, &alert),
             BrushesEvent::NotANumber => {
-                let _ = crate::dialogs::alerts::show(app, Alert::new(tl!("PhotoCraft"), tl!("The value entered is not a valid number.")));
+                let _ = crate::dialogs::alerts::show(app, Alert::new(tl!("PhotoStrike"), tl!("The value entered is not a valid number.")));
             }
         }
     }

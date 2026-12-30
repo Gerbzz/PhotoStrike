@@ -108,8 +108,8 @@ fn adopt_stored(app: &mut PhotocraftApp) -> Vec<craft::settings::SectionError> {
             app,
             "Preferences file is too large",
             vec![
-                "PhotoCraft is using default settings. Changes to preferences and presets stored in config.toml will not be saved for this session.".into(),
-                "Quit PhotoCraft and move config.toml out of the settings folder, keeping it as a backup. Reopen PhotoCraft to start with a fresh settings file."
+                "PhotoStrike is using default settings. Changes to preferences and presets stored in config.toml will not be saved for this session.".into(),
+                "Quit PhotoStrike and move config.toml out of the settings folder, keeping it as a backup. Reopen PhotoStrike to start with a fresh settings file."
                     .into(),
             ],
             crate::notices::Tone::Bad,
@@ -145,7 +145,7 @@ fn repair_invalid(app: &mut PhotocraftApp, reset: &[craft::settings::SectionErro
     let paths = reset.iter().map(|e| e.section.as_str()).collect::<Vec<_>>().join(", ");
     let (title, line) = (
         "Some preferences were reset",
-        "The preferences file held values PhotoCraft can't read for {paths}. Those settings are back to their defaults; the rest of your preferences loaded.",
+        "The preferences file held values PhotoStrike can't read for {paths}. Those settings are back to their defaults; the rest of your preferences loaded.",
     );
     // Notices keep their English source and are translated when drawn.
     let id = crate::notices::post(app, title, vec![line.into()], craft::theme::variant::Tone::Neutral, None);

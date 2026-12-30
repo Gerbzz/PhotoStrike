@@ -110,7 +110,7 @@ pub(crate) fn refusal(s: &Session, id: &str, p: &Value) -> Option<String> {
                 | "layer.smartObjects.perspectiveWarp"
         )
     {
-        return Some("Move and transforms on several colour channels are not implemented yet".into());
+        return Some("Move and transform require the composite channel or a single channel.".into());
     }
     if id == "filter.cameraRaw" {
         return Some("RAW Develop requires the composite or one colour channel".into());

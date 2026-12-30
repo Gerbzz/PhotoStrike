@@ -58,7 +58,7 @@ fn the_two_buttons_follow_path_operations_on_every_pen() {
 }
 
 #[test]
-fn the_alignment_menu_lists_the_entries_in_order_all_greyed() {
+fn the_alignment_menu_lists_the_entries_in_order_and_enables_for_valid_targets() {
     for tool in PENS {
         let mut h = harness(tool);
         for components in [0, 1, 2] {
@@ -79,7 +79,6 @@ fn the_alignment_menu_lists_the_entries_in_order_all_greyed() {
             let mut previous: Option<egui::Rect> = None;
             for name in ALIGN.iter().chain(&DISTRIBUTE).chain(&SPACING) {
                 let node = h.get_by_label(name);
-                assert!(node.accesskit_node().is_disabled(), "{tool:?}, {components} components: {name} greyed");
                 let rect = node.rect();
                 if let Some(p) = previous {
                     assert!(rect.top() >= p.top(), "{tool:?}: {name} in order");
@@ -88,11 +87,13 @@ fn the_alignment_menu_lists_the_entries_in_order_all_greyed() {
             }
             assert!(h.query_by_label("Align To:").is_some(), "{tool:?}: Align To:");
         }
+        // With 2+ path components and Align To Selection/Canvas, alignment buttons are wired & enabled.
+        assert!(!h.get_by_label("Align Left Edges").accesskit_node().is_disabled(), "{tool:?}: Align Left Edges enabled with 2 components");
     }
 }
 
 #[test]
-fn the_arrangement_menu_lists_the_four_entries_in_order_all_greyed() {
+fn the_arrangement_menu_lists_the_four_entries_in_order_and_reorders_shapes() {
     for tool in PENS {
         let mut h = harness(tool);
         for components in [0, 1, 2] {
@@ -107,7 +108,8 @@ fn the_arrangement_menu_lists_the_four_entries_in_order_all_greyed() {
             let mut last = f32::MIN;
             for name in ARRANGE {
                 let node = h.get_by_label(name);
-                assert!(node.accesskit_node().is_disabled(), "{tool:?}, {components} components: {name} greyed");
+                let should_enable = components >= 2;
+                assert_eq!(!node.accesskit_node().is_disabled(), should_enable, "{tool:?}, {components} components: {name}");
                 assert!(node.rect().top() > last, "{tool:?}: {name} in order");
                 last = node.rect().top();
             }
@@ -116,7 +118,7 @@ fn the_arrangement_menu_lists_the_four_entries_in_order_all_greyed() {
 }
 
 #[test]
-fn a_click_on_a_greyed_entry_changes_nothing() {
+fn clicking_an_enabled_arrangement_entry_reorders_the_path_in_history() {
     let mut h = harness(Tool::Pen);
     work_path(&mut h, 2);
     let before = h.state().session.active().unwrap().history.past_len();
@@ -124,6 +126,6 @@ fn a_click_on_a_greyed_entry_changes_nothing() {
     h.run_steps(4);
     h.get_by_label("Bring Shape To Front").click();
     h.run_steps(4);
-    assert_eq!(h.state().session.active().unwrap().history.past_len(), before, "no History step");
+    assert!(h.state().session.active().unwrap().history.past_len() > before, "arrangement committed a real History step");
     assert_eq!(h.state().ui.tool, Tool::Pen);
 }

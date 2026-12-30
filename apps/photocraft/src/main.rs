@@ -244,7 +244,7 @@ fn at_least_min_size(mut builder: egui::ViewportBuilder) -> egui::ViewportBuilde
 fn attach_log_file(logger: Option<&'static logging::AppLogger>) {
     if let (Some(logger), Some(dir)) = (logger, services::config_dir()) {
         match logger.attach_dir(&dir.join("logs")) {
-            Ok(path) => log::info!("PhotoCraft {}, log file {}", photocraft_engine::build_info::long_version(), path.display()),
+            Ok(path) => log::info!("PhotoStrike {}, log file {}", photocraft_engine::build_info::long_version(), path.display()),
             // Standard error only by now (`attach_dir` gave up on the file); unlike `eprintln!`, never panics.
             Err(e) => log::warn!("no log file: {e}"),
         }
@@ -308,14 +308,14 @@ fn claim_single_instance(
                 single_instance::Launch::Unconfirmed(reason) => {
                     log::warn!("file-open handoff unconfirmed: {reason}");
                     let message = photocraft_ui_egui::i18n::t(
-                        "PhotoCraft could not confirm that the running window received the files. Check its tabs before opening them again.",
+                        "PhotoStrike could not confirm that the running window received the files. Check its tabs before opening them again.",
                     );
                     use std::io::Write as _;
                     let _ = writeln!(std::io::stderr(), "{message}");
                     #[cfg(any(windows, target_os = "linux"))]
                     if startup_report::needs_dialog(control) {
                         let _ = rfd::MessageDialog::new()
-                            .set_title("PhotoCraft")
+                            .set_title("PhotoStrike")
                             .set_description(message)
                             .set_level(rfd::MessageLevel::Warning)
                             .set_buttons(rfd::MessageButtons::Ok)
@@ -339,11 +339,11 @@ fn claim_single_instance(
 fn x11_unavailable_notice(flatpak_override: Option<&str>) -> (&'static str, Vec<String>) {
     use photocraft_ui_egui::i18n;
     let why = i18n::t(
-        "Preferences › Performance › Linux display server is set to X11, but this session has no X server (DISPLAY is not set), so PhotoCraft opened on Wayland.",
+        "Preferences › Performance › Linux display server is set to X11, but this session has no X server (DISPLAY is not set), so PhotoStrike opened on Wayland.",
     );
     let fix = match flatpak_override {
         Some(command) => i18n::fmt(
-            i18n::t("A Flatpak gets an X server only without its Wayland socket. To open PhotoCraft on X11 from the next launch on, run: `{command}`"),
+            i18n::t("A Flatpak gets an X server only without its Wayland socket. To open PhotoStrike on X11 from the next launch on, run: `{command}`"),
             &[("command", command)],
         ),
         None => i18n::t("Install or enable Xwayland, or set the preference back to Auto.").to_owned(),
@@ -530,7 +530,7 @@ fn report_launch_profile_error(error: &str) {
         }
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
         let _ = rfd::MessageDialog::new()
-            .set_title("PhotoCraft Nightly")
+            .set_title("PhotoStrike Nightly")
             .set_description(error)
             .set_level(rfd::MessageLevel::Error)
             .set_buttons(rfd::MessageButtons::Ok)
@@ -1003,16 +1003,16 @@ fn main() -> eframe::Result {
                 use photocraft_ui_egui::i18n;
                 let message = if previous_nightly_unclean {
                     i18n::t(
-                        "The previous PhotoCraft Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent.",
+                        "The previous PhotoStrike Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent.",
                     )
                 } else {
                     i18n::t(
-                        "PhotoCraft Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable.",
+                        "PhotoStrike Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable.",
                     )
                 };
                 photocraft_ui_egui::notices::post(
                     &mut app,
-                    i18n::t("PhotoCraft Nightly"),
+                    i18n::t("PhotoStrike Nightly"),
                     vec![message.to_owned()],
                     craft::theme::variant::Tone::Neutral,
                     None,

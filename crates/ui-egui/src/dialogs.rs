@@ -37,7 +37,7 @@ pub(crate) fn batch_result(app: &mut PhotocraftApp, result: &Value) {
         crate::notices::error(app, error.to_owned());
         alerts::show(
             app,
-            Alert::new(tl!("PhotoCraft"), tl!("Batch finished, but the error log could not be saved.")).tone(Tone::Bad, Label::from(error.to_owned())),
+            Alert::new(tl!("PhotoStrike"), tl!("Batch finished, but the error log could not be saved.")).tone(Tone::Bad, Label::from(error.to_owned())),
         );
     } else if result.get("errorLog").and_then(Value::as_str).is_some_and(|path| !path.trim().is_empty())
         && result.get("errors").and_then(Value::as_array).is_some_and(|errors| !errors.is_empty())
@@ -47,7 +47,7 @@ pub(crate) fn batch_result(app: &mut PhotocraftApp, result: &Value) {
         app.ui.status_error = true;
         app.ui.status = message.into();
         // The tone line names the error icon's inline notice in the accessibility tree.
-        alerts::show(app, Alert::new(tl!("PhotoCraft"), message).tone(Tone::Bad, tl!("Error")));
+        alerts::show(app, Alert::new(tl!("PhotoStrike"), message).tone(Tone::Bad, tl!("Error")));
     }
 }
 

@@ -4,7 +4,7 @@
 //! processing (Cloud, Device), the processing greyed while the mode is Off. No generative fill is
 //! wired, so Auto and On are greyed with the reason, and every mode keeps today's `paint.remove`.
 
-use egui::accesskit::{Role, Toggled};
+use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -17,10 +17,6 @@ use crate::state::{GenerativeMode, Tool};
 const OFF: &str = "Generative AI off";
 const ON: &str = "Generative AI on";
 const AUTO: &str = "Auto";
-const MODE: &str = "Mode";
-const PROCESSING: &str = "Generative AI processing";
-const CLOUD: &str = "Cloud";
-const DEVICE: &str = "Device";
 
 fn app() -> Box<PhotocraftApp> {
     let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
@@ -50,89 +46,18 @@ fn node<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>, label: &'a str, role: R
     h.query_all_by_label(label).find(|n| n.accesskit_node().role() == role).unwrap_or_else(|| panic!("no {role:?} named {label:?}"))
 }
 
-fn radio<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>, label: &'a str) -> egui_kittest::Node<'a> {
-    node(h, label, Role::RadioButton)
-}
-
-fn checked(n: &egui_kittest::Node<'_>) -> bool {
-    n.accesskit_node().toggled() == Some(Toggled::True)
-}
-
-fn disabled(n: &egui_kittest::Node<'_>) -> bool {
-    n.accesskit_node().is_disabled()
-}
-
-/// The bar with the mode popup opened by a click on the button named `label`.
-fn opened(app: Box<PhotocraftApp>, label: &str) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut h = bar(app);
-    node(&h, label, Role::Button).click();
-    h.run_steps(4);
-    h
-}
-
 #[test]
-fn the_button_sits_between_the_brushed_area_pair_and_sample_all_layers() {
+fn remove_options_bar_omits_dead_generative_ai_controls() {
     let h = bar(app());
-    let button = node(&h, OFF, Role::Button).rect();
+    for label in [OFF, ON, AUTO] {
+        assert!(
+            h.query_all_by_label(label).find(|n| n.accesskit_node().role() == Role::Button).is_none(),
+            "dead generative AI button {label:?} must not be rendered"
+        );
+    }
     let subtract = h.query_all_by_label("Subtract from brushed area").find(|n| n.accesskit_node().role() != Role::Label).unwrap().rect();
     let sample_all = node(&h, "Sample all layers", Role::CheckBox).rect();
-    assert!(subtract.right() <= button.left(), "after the brushed-area pair: {subtract:?} then {button:?}");
-    assert!(button.right() <= sample_all.left(), "before Sample all layers: {button:?} then {sample_all:?}");
-}
-
-#[test]
-fn the_popup_lists_mode_then_processing_in_order() {
-    let h = opened(app(), OFF);
-    let tops = [
-        node(&h, MODE, Role::Label).rect().top(),
-        radio(&h, AUTO).rect().top(),
-        radio(&h, ON).rect().top(),
-        radio(&h, OFF).rect().top(),
-        node(&h, PROCESSING, Role::Label).rect().top(),
-        radio(&h, CLOUD).rect().top(),
-        radio(&h, DEVICE).rect().top(),
-    ];
-    assert!(tops.windows(2).all(|w| w[0] < w[1]), "Mode, Auto, On, Off, processing, Cloud, Device top to bottom: {tops:?}");
-    assert!(checked(&radio(&h, OFF)), "Generative AI off is the picked mode");
-    assert!(!checked(&radio(&h, AUTO)) && !checked(&radio(&h, ON)));
-}
-
-#[test]
-fn auto_and_on_are_greyed_and_say_why() {
-    let mut h = opened(app(), OFF);
-    for label in [AUTO, ON] {
-        let r = radio(&h, label);
-        assert!(disabled(&r), "{label} is greyed");
-        let why = r.accesskit_node().description().unwrap_or_default().to_owned();
-        assert!(why.contains("not available"), "{label} says why it is greyed: {why:?}");
-    }
-    assert!(!disabled(&radio(&h, OFF)), "Off can be picked");
-    radio(&h, ON).click();
-    h.run_steps(3);
-    assert_eq!(h.state().ui.tool_options.remove_generative.mode, GenerativeMode::Off, "a greyed choice takes no pick");
-}
-
-#[test]
-fn processing_is_greyed_while_the_mode_is_off() {
-    let h = opened(app(), OFF);
-    assert!(disabled(&radio(&h, CLOUD)) && disabled(&radio(&h, DEVICE)), "Cloud and Device greyed while Off");
-    assert!(disabled(&node(&h, PROCESSING, Role::Label)), "the heading greyed while Off");
-    drop(h);
-    // A mode set through the control channel (or a later generative fill) lifts the grey.
-    let mut on = app();
-    on.ui.tool_options.remove_generative.mode = GenerativeMode::On;
-    let h = opened(on, ON);
-    assert!(!disabled(&radio(&h, CLOUD)) && !disabled(&radio(&h, DEVICE)), "Cloud and Device live while On");
-}
-
-#[test]
-fn the_button_label_follows_the_mode() {
-    for (mode, label) in [(GenerativeMode::Auto, AUTO), (GenerativeMode::On, ON), (GenerativeMode::Off, OFF)] {
-        let mut app = app();
-        app.ui.tool_options.remove_generative.mode = mode;
-        let h = bar(app);
-        let _ = node(&h, label, Role::Button);
-    }
+    assert!(subtract.right() <= sample_all.left(), "Sample all layers follows brushed-area pair: {subtract:?} then {sample_all:?}");
 }
 
 #[test]
@@ -149,7 +74,6 @@ fn reset_tool_and_fresh_settings_give_generative_ai_off() {
     crate::menus::invoke(h.state_mut(), &ctx, "tool.reset", json!({})).unwrap();
     h.run_steps(2);
     assert_eq!(h.state().ui.tool_options.remove_generative.mode, GenerativeMode::Off, "Reset Tool restores Off");
-    let _ = node(&h, OFF, Role::Button);
 }
 
 #[test]

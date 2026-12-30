@@ -1094,7 +1094,7 @@ fn builder(
             .previews(previewing)
             // Alt keeps Rotate Canvas's and Auto-Align's Cancel a Cancel, as in the reference application (#14462, #14196).
             .alt_resets(!matches!(key.as_str(), super::rotate_canvas_ui::COMMAND | super::auto_align_ui::COMMAND | "image.trim"))
-            .alert_title(tl!("PhotoCraft"));
+            .alert_title(tl!("PhotoStrike"));
         if key == "edit.defineCustomShape" {
             dialog = dialog.opens_on_field(true);
         }

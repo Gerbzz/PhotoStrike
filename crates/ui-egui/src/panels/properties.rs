@@ -211,6 +211,9 @@ fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> bool {
         Some(l) if shown != Body::Document && matches!(l.content, LayerContent::Adjustment(photocraft_doc::Adjustment::Invert)) => {
             inspector.header(tl!("Invert")).icon(IconSpec::svg(kind_icon(&l.content))).kind(tl!("Adjustment"))
         }
+        Some(l) if shown != Body::Document && matches!(l.content, LayerContent::Adjustment(_)) => {
+            inspector.header(l.name.clone()).icon(IconSpec::svg(kind_icon(&l.content))).kind(tl!("Adjustment"))
+        }
         Some(l) if shown != Body::Document => inspector.header(l.name.clone()).icon(IconSpec::svg(kind_icon(&l.content))).kind(tl!(&kind_label(l)).to_string()),
         _ => inspector.header(tl!("Document")).icon(IconSpec::svg(IconId::new("file"))),
     };

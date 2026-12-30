@@ -396,7 +396,7 @@ impl Default for Framework {
 }
 
 fn build_host(sections: &Arc<PrefSections>, lang: &str, files: Option<&Arc<dyn Files>>, i18n: &Arc<craft::i18n::I18n>) -> Host {
-    let mut builder = Host::builder(AppInfo { id: "photocraft", name: "PhotoCraft", version: env!("CARGO_PKG_VERSION") })
+    let mut builder = Host::builder(AppInfo { id: "photocraft", name: "PhotoStrike", version: env!("CARGO_PKG_VERSION") })
         .i18n(Arc::clone(i18n))
         .settings(Arc::clone(sections) as Arc<dyn SectionStore>)
         .jobs(craft::host::default_jobs());
@@ -529,7 +529,10 @@ impl Framework {
         let rtl = crate::direction::is_rtl();
         let root = match theme.library() {
             Some(def) => base_root().library_theme(Arc::clone(def)),
-            None => base_root().theme(theme.id().clone()),
+            None => match crate::theme::framework_theme_override(theme.id()) {
+                Some(def) => base_root().library_theme(def),
+                None => base_root().theme(theme.id().clone()),
+            },
         };
         let mut root = root
             .mode(if theme.is_dark() { ModeChoice::Dark } else { ModeChoice::Light })
@@ -1114,7 +1117,7 @@ impl Framework {
     pub(crate) fn use_number_region(&mut self, tag: &str) {
         let (i18n, _) = craft::i18n::I18n::from_owned(Vec::new(), &["en"]);
         i18n.set_region(&craft::i18n::Region::from_tag(tag), craft::i18n::Digits::Latin);
-        let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoCraft", version: env!("CARGO_PKG_VERSION") }).i18n(Arc::new(i18n));
+        let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoStrike", version: env!("CARGO_PKG_VERSION") }).i18n(Arc::new(i18n));
         self.host = Arc::new(host.build());
     }
 }

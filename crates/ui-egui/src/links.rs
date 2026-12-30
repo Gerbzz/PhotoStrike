@@ -7,8 +7,8 @@ use crate::PhotocraftApp;
 
 pub const DISCORD: &str = "https://github.com/Gerbzz/PhotoStrike/discussions";
 pub const ARTCRAFT_WEBSITE: &str = "https://prowebdevsolutions.com";
-pub const APP_PAGE: &str = "https://github.com/Gerbzz/PhotoStrike";
-pub const TUTORIALS: &str = "https://github.com/Gerbzz/PhotoStrike#readme";
+pub const APP_PAGE: &str = "https://gerbzz.github.io/PhotoStrike/";
+pub const TUTORIALS: &str = "https://github.com/Gerbzz/PhotoStrike/blob/main/docs/user/index.md";
 pub const GITHUB: &str = "https://github.com/Gerbzz/PhotoStrike";
 pub const ISSUES: &str = "https://github.com/Gerbzz/PhotoStrike/issues";
 /// The user guide page about painting on a Smart Object (`docs/user/guides/paint-on-a-smart-object.md`), which the

@@ -1,15 +1,12 @@
 use super::{PhotocraftApp, Tool, json};
-use craft::behavior::overlay::{Align, Side};
+use craft::behavior::overlay::Side;
 use craft::behavior::{IconId, Proposal};
 use craft::color_ui::ui::{PairWell, SwatchPair, Well};
-use craft::ui::buttons::{IconButton, PopupMark};
-use craft::ui::contract::overlay::{Anchor, Place};
-use craft::ui::contract::{Bind, Entry, Gap, MemoProps, MemoView, PopupKind, Props as _, Show as _, ShowContainer as _, Tracked, clicked};
+use craft::ui::buttons::IconButton;
+use craft::ui::contract::{Bind, Gap, MemoProps, MemoView, Props as _, Show as _, ShowContainer as _, Tracked, clicked};
 use craft::ui::docking::{DockGrid, DockSizes};
 use craft::ui::layout::RowAlign;
 use craft::ui::layout_components::{Row, Stack};
-use craft::ui::menu::Menu;
-use craft::ui::popover::Popover;
 use craft::ui::primitives::IconSpec;
 use craft::ui::rails::{FlyoutButton, LastUsed, RailFooter, RailTool, ToolRail, ToolSlot, ToolTips as _, visible_slots};
 use craft::ui::runtime::commands::{CommandRef, CommandState};
@@ -283,47 +280,21 @@ fn quick_mask_button(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     quick_mask_tip::after_button(app, ui, out.double_clicked);
 }
 
-/// The footer's "Add or generate images" button (#16880): the picture-and-plus icon with the tool flyout's
-/// corner mark and that tooltip. A left or a right click opens its flyout to the button's right, holding the
-/// single current entry "Add from device", which runs [`PLACE_IMAGE`] exactly as File > Place Embedded... does;
-/// Escape or a click outside closes the flyout and changes nothing. The entry is disabled while the File menu's
-/// row is. The ticket marks a shortcut not measured, so the button has none.
-///
-/// `measuring` is the dock's measuring run of the rail. The framework skips sensing there, so the run's button reports
-/// no click; keeping the open flag and the entry out of the run makes that a rule of this view and not an accident of
-/// the pass, so one frame's click opens the flyout once and runs [`PLACE_IMAGE`] once (#16880).
-fn add_image_button(app: &mut PhotocraftApp, ui: &mut egui::Ui, measuring: bool, key: egui::Id) {
-    let tip = tl!("Add or generate images");
+/// The footer's "Place Image…" button: directly invokes `file.placeEmbedded` (no misleading
+/// image-generation label or redundant single-entry flyout). Enabled whenever `File > Place Embedded…` is.
+fn add_image_button(app: &mut PhotocraftApp, ui: &mut egui::Ui, measuring: bool, _key: egui::Id) {
+    let tip = tl!("Place Image…");
+    let enabled = crate::menus::is_enabled(app, PLACE_IMAGE);
     let button = IconButton::new(IconSpec::svg(IconId::new("image-plus")))
         .label(tip.to_owned())
         .tooltip(tip.to_owned())
-        .popup(PopupKind::Menu)
-        .popup_mark(PopupMark::ToolGroup)
+        .enabled(enabled)
         .show(ui)
         .response;
-    if measuring {
-        // The measuring pass drew its button; the flyout and its entry stay out of a run that only wants a height.
+    if measuring || !enabled {
         return;
     }
-    let mut open = ui.ctx().data(|d| d.get_temp::<bool>(key)).unwrap_or(false);
-    // The button only senses the primary button; the right click reads the frame's pointer.
-    let right = button.contains_pointer() && ui.input(|i| i.pointer.secondary_clicked());
-    if clicked(&button) || right {
-        open = !open;
-    }
-    let mut ran = false;
-    if open {
-        let entry = [Entry::new(0_u8, tl!("Add from device")).checked(true).enabled(crate::menus::is_enabled(app, PLACE_IMAGE))];
-        let shown = Popover::new(tip.to_owned(), Bind::bound(&mut open))
-            .opened_by(&button)
-            .overlay(|overlay| overlay.place(Place::anchored(Anchor::Response, FLYOUTS_OPEN, Align::Start)))
-            .show(ui, |ui, _| Menu::inline(tip.to_owned()).pick(ui, &entry).picked);
-        if shown.inner.flatten().is_some() {
-            (ran, open) = (true, false);
-        }
-    }
-    ui.ctx().data_mut(|d| d.insert_temp(key, open));
-    if ran {
+    if clicked(&button) {
         let ctx = ui.ctx().clone();
         if let Err(e) = crate::menus::invoke(app, &ctx, PLACE_IMAGE, json!({})) {
             app.ui.status = e;

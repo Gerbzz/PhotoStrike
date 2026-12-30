@@ -219,7 +219,7 @@ pub(super) fn blur_sharpen_smudge(ui: &mut egui::Ui, app: &mut PhotocraftApp, to
         Tool::Blur => {
             let _ = app.framework.dialogs.take::<BlurAngleAlert>();
             if brush_angle(ui, app).is_some() {
-                let alert = Alert::new(tl!("PhotoCraft"), invalid_angle_message(ui));
+                let alert = Alert::new(tl!("PhotoStrike"), invalid_angle_message(ui));
                 app.framework.dialogs.open(BlurAngleAlert(HostedAlert::new(alert)));
             }
             None

@@ -226,7 +226,7 @@ fn ask_existing_marker(app: &mut PhotocraftApp, params: &Value) -> bool {
     }
     let tag = ExistingScaleMarker { doc: state.doc.id.0, scale: state.doc.measurement.scale.clone(), params: params.clone() };
     let prompt = StandardPrompt::custom(tl!("Remove existing scale markers?").to_owned())
-        .title(tl!("PhotoCraft"))
+        .title(tl!("PhotoStrike"))
         .button(PromptChoice::Proceed, tl!("Remove"))
         .button(PromptChoice::Alternate, tl!("Keep"))
         .button(PromptChoice::Cancel, tl!("Cancel"))

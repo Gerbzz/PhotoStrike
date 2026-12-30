@@ -53,7 +53,7 @@ pub(crate) fn ask(app: &mut PhotocraftApp, from: LayerId, to: LayerId, copy: boo
     }
     let (document, revision) = app.session.active().map(|st| (st.doc.id.0, st.revision))?;
     let prompt = StandardPrompt::custom(tl!("Replace Layer Mask?").to_owned())
-        .title(tl!("PhotoCraft").to_owned())
+        .title(tl!("PhotoStrike").to_owned())
         .button(PromptChoice::Proceed, tl!("Yes").to_owned())
         .button(PromptChoice::Cancel, tl!("No").to_owned())
         .dont_show_again()

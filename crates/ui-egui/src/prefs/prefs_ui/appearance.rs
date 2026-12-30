@@ -164,16 +164,17 @@ fn merged_rows(light: &[ThemeId], dark: &[ThemeId]) -> Vec<(ThemeId, Variants)> 
     out
 }
 
-/// PhotoCraft's Appearance menu rows: the shared menu's, with PhotoCraft's name for each theme in its mode, and
-/// Import Theme… greyed, as PhotoCraft has no theme import yet.
-fn photocraft_rows(nodes: &mut [Node], app: &PhotocraftApp) {
+/// PhotoStrike's Appearance menu rows: the shared menu's, with PhotoStrike's name for each theme in its mode,
+/// omitting Import Theme… (no dead disabled item).
+fn photocraft_rows(nodes: &mut Vec<Node>, app: &PhotocraftApp) {
+    nodes.retain(|node| !matches!(node, Node::Item(item) if matches!(ThemeChoice::from_command(&item.command), Some(ThemeChoice::Import))));
     for node in nodes {
         match node {
-            Node::Item(item) => match ThemeChoice::from_command(&item.command) {
-                Some(ThemeChoice::Theme { id, dark, .. }) => item.label = app.framework.theme_name(&id, dark),
-                Some(ThemeChoice::Import) => item.enabled = false,
-                _ => {}
-            },
+            Node::Item(item) => {
+                if let Some(ThemeChoice::Theme { id, dark, .. }) = ThemeChoice::from_command(&item.command) {
+                    item.label = app.framework.theme_name(&id, dark);
+                }
+            }
             Node::Submenu { children, .. } => photocraft_rows(children, app),
             _ => {}
         }
@@ -181,10 +182,12 @@ fn photocraft_rows(nodes: &mut [Node], app: &PhotocraftApp) {
 }
 
 /// The "Appearance" submenu: the mode radios, the favourites, the Light Theme and Dark Theme submenus, Next Mode,
-/// Import Theme… (greyed) and Appearance Settings….
+/// and Appearance Settings….
 pub fn theme_submenu(app: &PhotocraftApp, labels: &ThemeLabels) -> Node {
     let mut submenu = theme_menu(app).submenu(labels);
-    photocraft_rows(std::slice::from_mut(&mut submenu), app);
+    if let Node::Submenu { children, .. } = &mut submenu {
+        photocraft_rows(children, app);
+    }
     submenu
 }
 
