@@ -8,9 +8,10 @@
 //! without the dialog; Cancel and Escape open nothing. Automation never sees the dialog: it passes
 //! the fields itself.
 //!
-//! Not measured, so not offered: what Swap and Guess do, and what the reader refuses (shown greyed
-//! out): a Count other than 1, with Interleaved and Last Channel is Transparency, 16 and 32 bits with
-//! their Byte Order, and Retain When Saving.
+//! Not measured or not supported by the current reader, so omitted instead of rendering permanently
+//! disabled placeholders: Swap/Guess, multi-channel/16-bit/32-bit layouts, Byte Order, and Retain
+//! When Saving. The dialog displays a read-only format summary ("8-bit grayscale, 1 channel")
+//! alongside the live Width, Height, and Header Size fields.
 //!
 //! Only a camera raw check can need more than the file's first bytes: a TIFF-structured file longer
 //! than [`HEAD`] is read off the UI thread ([`Check`]) and the dialog opens when that is done.
@@ -47,11 +48,9 @@ pub(crate) fn fields_of(layout: &RawLayout) -> DialogFields {
         ("height", FieldValue::Int(i64::from(layout.height))),
         ("channels", FieldValue::Int(i64::from(layout.channels))),
         ("interleaved", FieldValue::Bool(layout.interleaved)),
-        ("transparency", FieldValue::Bool(false)),
         ("depth", FieldValue::Text(layout.depth.to_string())),
         ("byteOrder", FieldValue::Text(if layout.byte_order == ByteOrder::IbmPc { "ibm" } else { "mac" }.into())),
         ("header", FieldValue::Int(i64::try_from(layout.header).unwrap_or(i64::MAX))),
-        ("retain", FieldValue::Bool(false)),
     ])
 }
 
@@ -170,33 +169,20 @@ pub(crate) fn open(app: &mut PhotocraftApp, asked: Value, name: &str, len: u64) 
     })
 }
 
-/// The form's rows. What [`RawLayout::check`] refuses in every file is greyed: the reader takes one
-/// channel at 8 bits, where the reference application greys Interleaved, Last Channel is Transparency,
-/// Byte Order and Retain When Saving as well.
+/// The form's rows. Only the live inputs supported by [`RawLayout::check`] (Width, Height, and
+/// Header Size) are interactive; the fixed 8-bit single-channel grayscale format is shown as a
+/// clean read-only summary instead of permanently disabled placeholders.
 fn rows(describe: &str, layout: &RawLayout) -> Vec<Param> {
     let side = i64::from(MAX_SIDE);
-    let options = |pairs: &[(&str, &str)]| pairs.iter().map(|(id, label)| ((*id).to_owned(), Label::from((*label).to_owned()))).collect::<Vec<_>>();
     vec![
         Param::read_only_text("describe", Label::Empty, describe.to_owned()).full_width(),
         Param::section(tl!("Dimensions")),
         Param::new("width", tl!("Width (pixels)"), ParamKind::int(Some(0), Some(side), i64::from(layout.width))),
         Param::new("height", tl!("Height (pixels)"), ParamKind::int(Some(0), Some(side), i64::from(layout.height))),
-        Param::section(tl!("Channels")),
-        Param::new("channels", tl!("Count"), ParamKind::int(Some(1), Some(1), i64::from(layout.channels))).disabled(),
-        Param::new("interleaved", tl!("Interleaved"), ParamKind::bool(layout.interleaved)).disabled(),
-        Param::new("transparency", tl!("Last Channel is Transparency"), ParamKind::bool(false)).disabled(),
-        Param::section(tl!("Depth")),
-        Param::new("depth", tl!("Depth"), ParamKind::radio(options(&[("8", tl!("8 Bits")), ("16", tl!("16 Bits")), ("32", tl!("32 Bits"))]), Some("8".into())))
-            .options_in_row()
-            .disabled_option("16", tl!("Only 8 bits can be read so far"))
-            .disabled_option("32", tl!("Only 8 bits can be read so far")),
-        Param::section(tl!("Byte Order")),
-        Param::new("byteOrder", tl!("Byte Order"), ParamKind::radio(options(&[("mac", tl!("Mac")), ("ibm", tl!("IBM PC"))]), Some("mac".into())))
-            .options_in_row()
-            .disabled(),
+        Param::section(tl!("Format")),
+        Param::read_only_text("formatSummary", Label::Empty, tl!("8-bit grayscale, 1 channel").to_owned()).full_width(),
         Param::section(tl!("Header")),
         Param::new("header", tl!("Size (bytes)"), ParamKind::int(Some(0), None, 0)),
-        Param::new("retain", tl!("Retain When Saving"), ParamKind::bool(false)).disabled(),
     ]
 }
 

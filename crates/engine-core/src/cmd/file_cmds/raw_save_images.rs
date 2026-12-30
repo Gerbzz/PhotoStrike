@@ -82,11 +82,11 @@ pub fn raw_save_problem(options: &SaveImagesOptions) -> Option<String> {
         return Some(problem);
     }
     if !writes(options.format) {
-        return Some(format!("PhotoCraft can't write {} files yet", options.format.id()));
+        return Some(format!("PhotoStrike can't write {} files yet", options.format.id()));
     }
     // The window shows these disabled; a request that sets them is told so instead of being answered as done.
     if options.metadata != SaveMetadata::All || options.remove_location {
-        return Some("choosing which metadata to keep is not in PhotoCraft yet: leave metadata at all and removeLocation off".into());
+        return Some("choosing which metadata to keep is not in PhotoStrike yet: leave metadata at all and removeLocation off".into());
     }
     None
 }

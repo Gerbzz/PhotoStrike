@@ -34,7 +34,7 @@ fn document_bounds_is_the_reference_file_with_cr_line_endings() {
     let mut s = session(300, 200, 72.0);
     let want = [
         "%!PS-Adobe-2.0",
-        "%%Creator: PhotoCraft",
+        "%%Creator: PhotoStrike",
         "%%Title: (ui-docbounds.ai)",
         "%%DocumentNeededResources: procset Adobe_packedarray 2.0 0",
         "%%+ procset Adobe_IllustratorA_AI3 1.0 1",

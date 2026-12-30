@@ -26,7 +26,7 @@ fn assert_starting_packet(s: &Session, before: i64, after: i64, rgb: bool, profi
     ];
     let canonical = craft_xml::Canonical::new(&namespaces);
     let xml = craft_xml::Options::canonical(&canonical).strict().parse(xmp.as_bytes()).expect("starting XMP is well-formed namespace-aware XML");
-    assert_eq!(property(xmp, "xmp:CreatorTool"), Some(format!("PhotoCraft {}", env!("CARGO_PKG_VERSION")).as_str()));
+    assert_eq!(property(xmp, "xmp:CreatorTool"), Some(format!("PhotoStrike {}", env!("CARGO_PKG_VERSION")).as_str()));
     assert_eq!(property(xmp, "dc:format"), Some("image/vnd.adobe.photoshop"));
     assert_eq!(property(xmp, "photoshop:ColorMode"), rgb.then_some("3"));
     assert_eq!(property(xmp, "photoshop:ICCProfile"), profile);

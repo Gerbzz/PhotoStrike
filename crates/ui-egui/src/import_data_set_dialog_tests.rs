@@ -112,6 +112,10 @@ fn menu_opens_the_ordered_modal_with_defaults_and_no_implicit_picker() {
     assert!(modal.get_by_role_and_label(Role::Button, "OK").accesskit_node().is_disabled());
     assert_eq!(field(&h, id, "encoding"), json!("automatic"));
     let ctx = h.ctx.clone();
+    assert!(
+        h.state_mut().framework.dialogs.set_json_field(&ctx, id, "encoding", json!("cjk")).is_err(),
+        "unsupported Native (CJK) encoding is omitted"
+    );
     assert!(crate::dialogs::confirm(h.state_mut(), &ctx, id).is_err());
     assert!(h.state().framework.dialogs.get_by_id::<HostedParamDialog>(id).is_some());
 }

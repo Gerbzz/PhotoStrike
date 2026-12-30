@@ -228,10 +228,10 @@ pub fn import_bytes(bytes: &[u8], name: Option<&str>) -> Result<InstalledProfile
     // A profile with no transform in either direction for any intent cannot be used in any role.
     let usable = craft_cms::Intent::ALL.iter().any(|&i| parsed.device_to_pcs(i).is_ok() || parsed.pcs_to_device(i).is_ok());
     if !usable {
-        return Err(import_err("the profile has no colour transform PhotoCraft can use"));
+        return Err(import_err("the profile has no colour transform PhotoStrike can use"));
     }
     let dir = user_dir().ok_or_else(|| {
-        import_err("no profile folder is configured; PhotoCraft stores imported profiles in the Profiles folder under its settings directory")
+        import_err("no profile folder is configured; PhotoStrike stores imported profiles in the Profiles folder under its settings directory")
     })?;
     let stem_src = name.filter(|s| !s.trim().is_empty()).unwrap_or(parsed.description.as_str());
     let stem = sanitize_stem(stem_src);

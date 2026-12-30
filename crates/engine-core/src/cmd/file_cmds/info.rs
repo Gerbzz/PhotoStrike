@@ -19,7 +19,7 @@ fn xml_escape(s: &str) -> String {
 /// A new document's initial packet. Opening files and later File Info edits never call this.
 pub fn starting_xmp(doc: &photocraft_doc::Document) -> String {
     let now = chrono::Local::now().format("%Y-%m-%dT%H:%M:%S%:z").to_string();
-    let tool = xml_escape(&format!("PhotoCraft {}", env!("CARGO_PKG_VERSION")));
+    let tool = xml_escape(&format!("PhotoStrike {}", env!("CARGO_PKG_VERSION")));
     let mut properties = format!(
         "<xmp:CreatorTool>{tool}</xmp:CreatorTool><xmp:CreateDate>{now}</xmp:CreateDate>\
          <xmp:ModifyDate>{now}</xmp:ModifyDate><xmp:MetadataDate>{now}</xmp:MetadataDate>\

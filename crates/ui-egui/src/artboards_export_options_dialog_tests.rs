@@ -103,17 +103,23 @@ fn each_file_type_shows_its_options_with_the_reference_defaults() {
     assert!(shown(&h, "Options"));
     let cases = [
         ("psd", vec!["Maximize Compatibility", "Preserve Artboard"], json!({"maximizeCompatibility": true, "preserveArtboard": true, "iccProfile": true})),
-        ("bmp", vec!["16bit", "24bit", "32bit"], json!({"bmpBits": 24, "iccProfile": true})),
+        ("bmp", vec!["24bit", "32bit"], json!({"bmpBits": 24, "iccProfile": true})),
         ("jpg", vec!["Quality"], json!({"quality": 8.0, "iccProfile": true})),
         // Targa is on the File Type list (#13635).
-        ("tga", vec!["16bit", "24bit", "32bit"], json!({"tgaBits": 24, "iccProfile": true})),
-        ("tiff", vec!["Image Compression", "Quality"], json!({"tiffCompression": "none", "iccProfile": true})),
+        ("tga", vec!["24bit", "32bit"], json!({"tgaBits": 24, "iccProfile": true})),
+        ("tiff", vec!["Image Compression"], json!({"tiffCompression": "none", "iccProfile": true})),
         ("png24", vec!["Transparency", "Interlaced"], json!({"transparency": true, "pngInterlaced": false, "iccProfile": true})),
     ];
     for (format, labels, defaults) in cases {
         set(&mut h, dialog, "format", json!(format));
         for l in labels {
             assert!(shown(&h, l), "{format}: {l}");
+        }
+        if matches!(format, "bmp" | "tga") {
+            assert!(!shown(&h, "16bit"), "{format}: unsupported 16bit depth is omitted");
+        }
+        if format == "tiff" {
+            assert!(!shown(&h, "Quality"), "tiff: unsupported JPEG-only Quality slider is omitted");
         }
         assert_eq!(h.query_all_by_label("Include ICC Profile").count(), 1, "{format}: only the chosen type's rows show");
         assert!(ticked(&h, "Include ICC Profile"), "{format}");
@@ -122,7 +128,7 @@ fn each_file_type_shows_its_options_with_the_reference_defaults() {
     assert!(ticked(&h, "Transparency") && !ticked(&h, "Interlaced"));
     set(&mut h, dialog, "format", json!("bmp"));
     let radio = |h: &H, l: &str| h.get_by_role_and_label(Role::RadioButton, l).accesskit_node().toggled() == Some(Toggled::True);
-    assert!(radio(&h, "24bit") && !radio(&h, "16bit") && !radio(&h, "32bit"));
+    assert!(radio(&h, "24bit") && !radio(&h, "32bit"));
     click(&mut h, Role::RadioButton, "32bit");
     assert_eq!(sent(&h, dialog)["bmpBits"], json!(32));
     // Each type keeps its own settings.
@@ -137,18 +143,20 @@ fn each_file_type_shows_its_options_with_the_reference_defaults() {
 }
 
 #[test]
-fn tiff_quality_is_greyed_unless_the_compression_is_jpeg() {
+fn tiff_exposes_only_supported_compressions_and_no_dead_quality_row() {
     let mut h = harness();
     let (_t, dir) = tmp();
     let dialog = open(&mut h, &dir, "tiff");
     tick_export_options(&mut h);
+    assert!(!shown(&h, "Quality"), "no dead JPEG-only TIFF Quality control");
     let ctx = h.ctx.clone();
-    assert!(h.state_mut().framework.dialogs.set_json_field(&ctx, dialog, "tiff.quality", json!(5)).is_err(), "the greyed Quality takes no input");
+    assert!(h.state_mut().framework.dialogs.set_json_field(&ctx, dialog, "tiff.quality", json!(5)).is_err());
+    assert!(h.state_mut().framework.dialogs.set_json_field(&ctx, dialog, "tiff.tiffCompression", json!("jpeg")).is_err());
     assert!(sent(&h, dialog).get("quality").is_none());
-    set(&mut h, dialog, "tiff.tiffCompression", json!("jpeg"));
-    assert_eq!(sent(&h, dialog), json!({"tiffCompression": "jpeg", "quality": 8.0, "iccProfile": true}));
-    set(&mut h, dialog, "tiff.quality", json!(5));
-    assert_eq!(sent(&h, dialog)["quality"], json!(5.0));
+    set(&mut h, dialog, "tiff.tiffCompression", json!("lzw"));
+    assert_eq!(sent(&h, dialog), json!({"tiffCompression": "lzw", "iccProfile": true}));
+    set(&mut h, dialog, "tiff.tiffCompression", json!("zip"));
+    assert_eq!(sent(&h, dialog), json!({"tiffCompression": "zip", "iccProfile": true}));
 }
 
 #[test]
@@ -193,11 +201,14 @@ fn options_are_remembered_after_a_successful_run_only() {
     h.run_steps(3);
     let dialog = open(&mut h, &dir, "png24");
     assert!(ticked(&h, "Export Options") && ticked(&h, "Interlaced"), "remembered after the run");
-    // A run that fails (16-bit BMP is refused) is not remembered.
+    // A run that fails (a regular file passed as Destination is refused) is not remembered.
+    let bad_dest = _t.path().join("not-a-directory");
+    std::fs::write(&bad_dest, b"x").unwrap();
+    set(&mut h, dialog, "dir", json!(bad_dest.to_string_lossy().into_owned()));
     set(&mut h, dialog, "format", json!("bmp"));
-    click(&mut h, Role::RadioButton, "16bit");
+    click(&mut h, Role::RadioButton, "32bit");
     click(&mut h, Role::CheckBox, "Include ICC Profile");
-    assert_eq!(sent(&h, dialog), json!({"bmpBits": 16, "iccProfile": false}));
+    assert_eq!(sent(&h, dialog), json!({"bmpBits": 32, "iccProfile": false}));
     crate::dialogs::testing::confirm(h.state_mut(), dialog).unwrap();
     h.run_steps(3);
     assert!(h.state().framework.dialogs.open_dialogs().iter().all(|d| d.id != dialog), "OK closed the form");

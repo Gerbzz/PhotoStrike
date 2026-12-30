@@ -270,8 +270,9 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
         extra.push(with_state(app, id, row));
     }
     for c in photocraft_engine::command_specs().iter().filter(|c| !c.menu.is_empty()) {
-        // WIA scanner enumeration is not wired yet; keep the engine command for scripts/tests without exposing a dead File > Import entry.
-        if c.id == "file.import.wiaSupport" {
+        // WIA scanner enumeration and multi-file DICOM loading are not wired yet; keep the engine
+        // commands for scripts/tests without exposing dead File menu entries.
+        if matches!(c.id, "file.import.wiaSupport" | "file.scripts.loadMultipleDicomFiles") {
             continue;
         }
         let mut row = Row::new(c.menu, c.id, c.label).enabled(is_enabled(app, c.id));

@@ -107,12 +107,12 @@ fn reset_appends_a_numbered_set_and_persists_it() {
     s.attach_preset_store(open(Box::new(store.clone())));
     s.actions_mut().list.new_set("Existing").unwrap();
     assert!(s.execute("actions.reset", json!({"confirm":true,"mode":"bad"})).is_err());
-    assert_eq!(s.execute("actions.reset", json!({"confirm":true,"mode":"append"})).unwrap()["set"], "PhotoCraft Basics");
-    assert_eq!(s.execute("actions.reset", json!({"confirm":true,"mode":"append"})).unwrap()["set"], "PhotoCraft Basics 2");
+    assert_eq!(s.execute("actions.reset", json!({"confirm":true,"mode":"append"})).unwrap()["set"], "PhotoStrike Basics");
+    assert_eq!(s.execute("actions.reset", json!({"confirm":true,"mode":"append"})).unwrap()["set"], "PhotoStrike Basics 2");
     let sets = s.actions().list.sets();
     assert_eq!(sets.len(), 1 + 2 * 6, "{sets:?}");
-    assert_eq!(&sets[..3], ["Existing", "PhotoCraft Basics", "Flips and Canvas"], "sets in the order they were made");
-    assert!(sets.contains(&"PhotoCraft Basics 2") && sets.contains(&"Looks 2"), "{sets:?}");
+    assert_eq!(&sets[..3], ["Existing", "PhotoStrike Basics", "Flips and Canvas"], "sets in the order they were made");
+    assert!(sets.contains(&"PhotoStrike Basics 2") && sets.contains(&"Looks 2"), "{sets:?}");
     assert_eq!(names(&s).len(), 2 * 36);
     assert_eq!(&names(&s)[..2], ["Invert Colors", "Desaturate"]);
     assert_eq!(s.actions().list.actions()[0].steps[0].command, "image.adjustments.invert");

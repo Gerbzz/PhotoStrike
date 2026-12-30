@@ -387,7 +387,7 @@ pub(super) fn open_as(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(ext) = as_ext
         && !is_open_as_format(ext)
     {
-        return Err(EngineError::BadParams { cmd: "file.openAs".into(), msg: format!("\"as\" names no format PhotoCraft reads: {ext:?}") });
+        return Err(EngineError::BadParams { cmd: "file.openAs".into(), msg: format!("\"as\" names no format PhotoStrike reads: {ext:?}") });
     }
     let raw_layout = raw_layout_param(p)?;
     let bytes = read_file(&path)?;

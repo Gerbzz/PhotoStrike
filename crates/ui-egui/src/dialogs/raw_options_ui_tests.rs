@@ -4,7 +4,7 @@
 use super::*;
 use egui::Key;
 use egui_kittest::Harness;
-use egui_kittest::kittest::{NodeT, Queryable};
+use egui_kittest::kittest::Queryable;
 
 type H = Harness<'static, Box<PhotocraftApp>>;
 
@@ -64,11 +64,6 @@ fn confirm(h: &mut H) {
     h.run_steps(3);
 }
 
-/// Whether the control labelled `label` is greyed out.
-fn greyed(h: &H, label: &str) -> bool {
-    h.get_by_label(label).accesskit_node().is_disabled()
-}
-
 /// The active document's pixels as 8-bit gray values, row by row.
 fn gray_bytes(app: &PhotocraftApp) -> Vec<u8> {
     let doc = &app.session.active().unwrap().doc;
@@ -89,18 +84,10 @@ fn open_as_raw_asks_with_the_measured_defaults_and_ok_opens_the_bytes() {
         [&json!(4), &json!(4), &json!(1), &json!("8"), &json!("mac"), &json!(true), &json!(0)]
     );
     assert!(h.query_by_label_contains("Describe \"notes.txt\": (16 bytes)").is_some(), "the title line names the file and its size");
-    // The reader takes one channel at 8 bits: everything else is greyed out.
-    for (label, off) in [
-        ("Interleaved", true),
-        ("Last Channel is Transparency", true),
-        ("Mac", true),
-        ("IBM PC", true),
-        ("Retain When Saving", true),
-        ("8 Bits", false),
-        ("16 Bits", true),
-        ("32 Bits", true),
-    ] {
-        assert_eq!(greyed(&h, label), off, "{label}");
+    assert!(h.query_by_label_contains("8-bit grayscale, 1 channel").is_some(), "shows clean read-only format summary");
+    // No permanently disabled placeholder controls are rendered.
+    for label in ["Count", "Interleaved", "Last Channel is Transparency", "Mac", "IBM PC", "Retain When Saving", "16 Bits", "32 Bits"] {
+        assert!(h.query_by_label(label).is_none(), "disabled placeholder `{label}` should be omitted");
     }
     confirm(&mut h);
     assert!(dialog(&h).is_none());

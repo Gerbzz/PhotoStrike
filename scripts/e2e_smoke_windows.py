@@ -41,6 +41,7 @@ SAMPLE_IMAGE = ROOT / "assets" / "screenshots" / "coastal-study.png"
 FORBIDDEN_DEAD_MENUS = {
     "edit.generativeFill",
     "file.import.wiaSupport",
+    "file.scripts.loadMultipleDicomFiles",
     "help.checkForUpdates",
     "type.dynamicText.circle",
     "type.dynamicText.arch",

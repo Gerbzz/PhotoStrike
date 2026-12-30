@@ -424,7 +424,7 @@ pub fn specs() -> Vec<CommandSpec> {
             label: "Reset Actions…",
             menu: &[],
             shortcut: None,
-            params: r#"{"confirm":true,"mode":"replace"|"append"} → {set,sets:[names],appended,actions:[names]}. Restores the default library, six sets of six actions starting with PhotoCraft Basics; appended beside a set of the same name it gets a numbered name."#,
+            params: r#"{"confirm":true,"mode":"replace"|"append"} → {set,sets:[names],appended,actions:[names]}. Restores the default library, six sets of six actions starting with PhotoStrike Basics; appended beside a set of the same name it gets a numbered name."#,
             enabled: library_commands::enabled,
             run: library_commands::reset,
             journal: false,

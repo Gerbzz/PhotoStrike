@@ -24,8 +24,11 @@ const MESSAGE: &str = "PhotoStrike cannot search for WIA devices yet.";
 #[test]
 fn wia_support_is_omitted_from_the_live_menu_catalog() {
     assert!(!crate::menu_catalog::CATALOG.iter().any(|entry| entry.3 == "file.import.wiaSupport"));
+    assert!(!crate::menu_catalog::CATALOG.iter().any(|entry| entry.3 == "file.scripts.loadMultipleDicomFiles"));
     let (app, _) = app_with(false);
-    assert!(!crate::menus::menu_rows(&app).iter().any(|row| row.command.id == "file.import.wiaSupport"));
+    let rows = crate::menus::menu_rows(&app);
+    assert!(!rows.iter().any(|row| row.command.id == "file.import.wiaSupport"));
+    assert!(!rows.iter().any(|row| row.command.id == "file.scripts.loadMultipleDicomFiles"));
 }
 
 /// An app without a document, or with a 60 x 40 white one.

@@ -97,14 +97,12 @@ fn rows() -> Vec<Param> {
                     ("macRoman".into(), Label::from(tl!("Western (Mac OS Roman)"))),
                     ("utf8".into(), Label::from(tl!("Unicode (UTF-8)"))),
                     ("utf16".into(), Label::from(tl!("Unicode (UTF-16)"))),
-                    ("cjk".into(), Label::from(tl!("Native (CJK)"))),
                 ],
                 Some("automatic".into()),
             ),
         )
         .separated_at(1)
-        .separated_at(3)
-        .separated_at(5),
+        .separated_at(3),
     ]
 }
 

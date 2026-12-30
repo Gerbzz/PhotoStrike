@@ -485,7 +485,7 @@ fn word_note(note: &SwatchNote, format: SwatchFormat, writing: bool) -> String {
             format!("{n} colour-book swatches can't be stored in a .{ext} file and were left out (save as .aco to keep them)")
         }
         SwatchNote::BookColors(n) => {
-            format!("{n} swatches use a colour book or colour space PhotoCraft can't show; they are kept (shown gray) and saved back unchanged")
+            format!("{n} swatches use a colour book or colour space PhotoStrike can't show; they are kept (shown gray) and saved back unchanged")
         }
         SwatchNote::Skipped(n) => format!("{n} swatches in an unknown colour model were skipped"),
         SwatchNote::GroupsFlattened => format!(".{ext} files have no groups; the swatches were saved as one list"),

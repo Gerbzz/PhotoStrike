@@ -2503,7 +2503,7 @@ pub fn paths_to_ai_titled_with(
         }
     }
     let mut s = String::new();
-    s.push_str("%!PS-Adobe-2.0\n%%Creator: PhotoCraft\n");
+    s.push_str("%!PS-Adobe-2.0\n%%Creator: PhotoStrike\n");
     s.push_str(&format!("%%Title: ({})\n", ps_comment_text(title.unwrap_or(&doc.name)).replace([')', '(', '\\'], "_")));
     s.push_str("%%DocumentNeededResources: procset Adobe_packedarray 2.0 0\n%%+ procset Adobe_IllustratorA_AI3 1.0 1\n%%ColorUsage: Black&White\n");
     let (hw, hh) = (ai_points(w), ai_points(h));

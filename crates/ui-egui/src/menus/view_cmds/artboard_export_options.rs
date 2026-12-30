@@ -48,9 +48,9 @@ pub(super) fn rows() -> Vec<Param> {
     let icc = |kind: &str| of(kind, "iccProfile", tl!("Include ICC Profile"), ParamKind::bool(true));
     let quality = |kind: &str| of(kind, "quality", tl!("Quality"), ParamKind::range(0.0, 12.0, 8.0, SliderScale::Linear)).decimals(1);
     let depth = |kind: &str, param: &str| {
-        of(kind, param, tl!("Depth"), ParamKind::radio(opts(&[("16", tl!("16bit")), ("24", tl!("24bit")), ("32", tl!("32bit"))]), Some("24".to_owned())))
+        of(kind, param, tl!("Depth"), ParamKind::radio(opts(&[("24", tl!("24bit")), ("32", tl!("32bit"))]), Some("24".to_owned())))
     };
-    let compression = opts(&[("none", tl!("None")), ("lzw", tl!("LZW")), ("zip", tl!("ZIP")), ("jpeg", tl!("JPEG"))]);
+    let compression = opts(&[("none", tl!("None")), ("lzw", tl!("LZW")), ("zip", tl!("ZIP"))]);
     vec![
         Param::new(CHECKBOX, tl!("Export Options"), ParamKind::bool(false)),
         Param::section(Label::from(tl!("Options"))).visible_when(SHOWN, true),
@@ -65,8 +65,6 @@ pub(super) fn rows() -> Vec<Param> {
         quality("jpg"),
         icc("jpg"),
         of("tiff", "tiffCompression", tl!("Image Compression"), ParamKind::choice(compression, Some("none".to_owned()))),
-        // The TIFF quality applies to JPEG compression only.
-        quality("tiff").enabled_when("tiff.tiffCompression", "jpeg"),
         icc("tiff"),
         of("png", "transparency", tl!("Transparency"), ParamKind::bool(true)),
         of("png", "pngInterlaced", tl!("Interlaced"), ParamKind::bool(false)),
@@ -75,9 +73,9 @@ pub(super) fn rows() -> Vec<Param> {
 }
 
 /// The command params of the form's values `map`: the chosen type's settings under their plain names while the
-/// checkbox is ticked, else none; every type's own row keys and the checkbox go. TIFF sends its quality only with JPEG
-/// compression, and the depths are numbers. Values without the checkbox come from the editor of a recorded step,
-/// whose rows are the command's own plain params: they go to the command as they are.
+/// checkbox is ticked, else none; every type's own row keys and the checkbox go, and the depths are numbers.
+/// Values without the checkbox come from the editor of a recorded step, whose rows are the command's own plain
+/// params: they go to the command as they are.
 pub(crate) fn nest(map: &mut Map<String, Value>) {
     let Some(on) = map.remove(CHECKBOX) else { return };
     let on = on.as_bool() == Some(true);
@@ -94,11 +92,9 @@ pub(crate) fn nest(map: &mut Map<String, Value>) {
     }
     // The quality comes from the options only.
     map.remove("quality");
-    let jpeg_tiff = settings.get("tiffCompression").and_then(Value::as_str) == Some("jpeg");
     for (param, value) in settings {
         let value = match param.as_str() {
             "bmpBits" | "tgaBits" => value.as_str().and_then(|bits| bits.parse::<u64>().ok()).map_or(value, Value::from),
-            "quality" if chosen == Some("tiff") && !jpeg_tiff => continue,
             _ => value,
         };
         map.insert(param, value);

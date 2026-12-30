@@ -53,7 +53,7 @@ pub(crate) enum ReadError {
 impl std::fmt::Display for ReadError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ReadError::Newer(version) => write!(f, "version {version} is newer than this PhotoCraft reads"),
+            ReadError::Newer(version) => write!(f, "version {version} is newer than this PhotoStrike reads"),
             ReadError::Malformed(why) => f.write_str(why),
             ReadError::Memory(e) => write!(f, "{e}"),
             ReadError::Cancelled => f.write_str("cancelled"),
