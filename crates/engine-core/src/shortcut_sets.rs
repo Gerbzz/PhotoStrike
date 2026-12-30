@@ -17,11 +17,18 @@ use serde_json::{Value, json};
 use crate::prefs::{Preferences, normalize_shortcut};
 
 /// The built-in set's name: the default bindings.
-pub const DEFAULTS_NAME: &str = "PhotoCraft Defaults";
+pub const DEFAULTS_NAME: &str = "PhotoStrike Defaults";
+/// Legacy built-in set name accepted for backwards compatibility with saved configs and scripts.
+pub(crate) const LEGACY_DEFAULTS_NAME: &str = "PhotoCraft Defaults";
 /// Saved sets are small; the cap keeps a hostile settings file or call bounded.
 pub const MAX_SETS: usize = 64;
 /// Longest set name, in characters.
 pub const MAX_NAME: usize = 64;
+
+/// Whether `name` names the built-in default set (current or legacy spelling).
+pub(crate) fn is_defaults_name(name: &str) -> bool {
+    name.eq_ignore_ascii_case(DEFAULTS_NAME) || name.eq_ignore_ascii_case(LEGACY_DEFAULTS_NAME)
+}
 
 pub use crate::prefs::ShortcutSet;
 
@@ -37,7 +44,7 @@ pub fn set_name(name: &str) -> Result<String, String> {
     if n.chars().any(char::is_control) {
         return Err("a set name can't contain control characters".into());
     }
-    if n.eq_ignore_ascii_case(DEFAULTS_NAME) {
+    if is_defaults_name(n) {
         return Err(format!("`{DEFAULTS_NAME}` is the built-in set"));
     }
     Ok(n.to_string())
@@ -69,7 +76,7 @@ pub fn modified(p: &Preferences) -> bool {
 pub fn load(next: &mut Preferences, p: &Value) -> Result<bool, String> {
     let Some(v) = p.get("useSet") else { return Ok(false) };
     let name = v.as_str().ok_or("`useSet` is a set name")?.trim();
-    if name.is_empty() || name.eq_ignore_ascii_case(DEFAULTS_NAME) {
+    if name.is_empty() || is_defaults_name(name) {
         ShortcutSet::default().load_into(next);
         next.shortcut_set = String::new();
     } else {
@@ -122,7 +129,7 @@ pub fn store(next: &mut Preferences, p: &Value) -> Result<bool, String> {
     }
     if let Some(v) = p.get("activeSet") {
         let name = v.as_str().ok_or("`activeSet` is a set name")?.trim();
-        if name.is_empty() || name.eq_ignore_ascii_case(DEFAULTS_NAME) {
+        if name.is_empty() || is_defaults_name(name) {
             next.shortcut_set = String::new();
         } else if next.shortcut_sets.contains_key(name) {
             next.shortcut_set = name.to_string();
@@ -330,7 +337,7 @@ mod tests {
     #[test]
     fn bad_names_sets_and_params_are_errors() {
         let mut p = prefs();
-        for name in ["", "   ", "PhotoCraft defaults", "a\u{7}b", &"x".repeat(65)] {
+        for name in ["", "   ", "PhotoStrike defaults", "PhotoCraft defaults", "a\u{7}b", &"x".repeat(65)] {
             assert!(store(&mut p, &json!({"saveSet": name})).is_err(), "{name:?}");
         }
         assert!(load(&mut p, &json!({"useSet": "Nope"})).is_err());
@@ -359,6 +366,9 @@ mod tests {
         assert!(modified(&p), "activeSet names the set; it doesn't load it");
         load(&mut p, &json!({"useSet": "A"})).unwrap();
         assert!(!modified(&p));
+        store(&mut p, &json!({"activeSet": "PhotoStrike Defaults"})).unwrap();
+        assert_eq!(p.shortcut_set, "");
+        store(&mut p, &json!({"activeSet": "A"})).unwrap();
         store(&mut p, &json!({"activeSet": "PhotoCraft Defaults"})).unwrap();
         assert_eq!(p.shortcut_set, "");
     }

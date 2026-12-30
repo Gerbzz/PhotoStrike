@@ -129,7 +129,7 @@ fn the_link_opens_the_tutorials() {
     pick(&mut app);
     let mut h = crate::shortcut_dispatch::tests::app_harness(app);
     h.run_steps(3);
-    h.get_by_role_and_label(Role::Link, "PhotoCraft tutorials").click();
+    h.get_by_role_and_label(Role::Link, "PhotoStrike tutorials").click();
     h.run_steps(3);
     assert_eq!(opened.lock().unwrap().as_slice(), [crate::links::TUTORIALS.to_owned()], "one click, one page");
 }

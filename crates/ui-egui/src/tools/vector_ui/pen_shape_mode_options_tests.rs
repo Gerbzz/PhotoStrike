@@ -350,11 +350,12 @@ fn w_and_h_follow_a_freeform_trace_still_under_the_pointer() {
     assert!((field_number(&h, "H:") - 200.0).abs() < 1.0, "the trace in progress is 200 px tall, not 0");
 }
 
-/// Not measured: what typing into W / H does. It keeps today's behaviour — the field shows the
-/// live size and an edit changes neither the tool options nor the document.
+/// Without an editable shape layer, W and H are honestly read-only and typing changes nothing.
 #[test]
 fn typing_into_w_and_h_changes_nothing() {
     let mut h = shape_bar();
+    assert!(field(&h, "W:").accesskit_node().is_read_only(), "no shape: W is read-only");
+    assert!(field(&h, "H:").accesskit_node().is_read_only(), "no shape: H is read-only");
     let before = h.state().session.active().unwrap().history.past_len();
     let w_before = h.state().ui.tool_options.clone();
     field(&h, "W:").click();
@@ -364,9 +365,25 @@ fn typing_into_w_and_h_changes_nothing() {
     h.key_press(egui::Key::Tab);
     h.run_steps(3);
     let app = h.state();
-    assert_eq!(app.ui.tool_options, w_before, "not measured: the fields are read-only views today");
+    assert_eq!(app.ui.tool_options, w_before, "read-only view leaves tool options unchanged");
     assert_eq!(app.session.active().unwrap().history.past_len(), before, "no edit");
     assert_eq!(field_text(&h, "W:"), "0", "the field keeps showing the live size");
+}
+
+/// With an unlocked shape layer selected, W and H are live and resize the layer via `edit.transform`.
+#[test]
+fn typing_into_w_and_h_resizes_the_selected_shape_layer() {
+    let mut h = bar_with_selected_shape();
+    assert!(!field(&h, "W:").accesskit_node().is_read_only(), "selected unlocked shape: W is editable");
+    assert!(!field(&h, "H:").accesskit_node().is_read_only(), "selected unlocked shape: H is editable");
+    field(&h, "W:").click();
+    h.run_steps(1);
+    h.key_press_modifiers(Modifiers::COMMAND, egui::Key::A);
+    h.event(egui::Event::Text("300".into()));
+    h.key_press(egui::Key::Enter);
+    h.run_steps(3);
+    assert!((field_number(&h, "W:") - 300.0).abs() < 1.0, "the shape resized to 300 px wide");
+    assert!((field_number(&h, "H:") - 100.0).abs() < 1.0, "the shape height stayed 100 px");
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -861,9 +861,6 @@ fn menu_pick(app: &mut PhotocraftApp, ctx: &egui::Context, target: &MenuTarget<L
         actions.push(("layer.setExpanded".into(), json!({"all": true, "expanded": false})));
         return;
     }
-    if command == layers_tree::LAYER_CLEANUP {
-        return;
-    }
     // The arrow menu's entries (#17358): view changes, no history step. Without `expanded` the engine
     // reads the state as the menu did: this group toggles, the others open when one of them is closed.
     if command == layers_tree::GROUP_THIS || command == layers_tree::GROUP_OTHERS {

@@ -950,9 +950,6 @@ pub(crate) const COLLAPSE_ALL: &str = "layersPanel:collapseAll";
 pub(crate) const GROUP_THIS: &str = "layersPanel:groupThis";
 /// The arrow menu's Close All Other Groups (Open Other Groups) (#17358).
 pub(crate) const GROUP_OTHERS: &str = "layersPanel:groupOthers";
-/// The group menus' Layer Cleanup, always greyed: the reference greys it on every group measured and PhotoCraft
-/// has no such command.
-pub(crate) const LAYER_CLEANUP: &str = "layersPanel:layerCleanup";
 /// The effects menu's Disable (Enable) Layer Effects: the Effects row's eye, run on the clicked layer (#18488).
 pub(crate) const EFFECTS_TOGGLE: &str = "layersPanel:effectsVisible";
 /// A vector mask thumbnail's entries: the engine command after the prefix, run on the clicked layer.
@@ -1041,7 +1038,6 @@ pub(crate) fn row_menu_rows(app: &PhotocraftApp, tree: &PhotoLayers, target: &Me
                     let panel = match id {
                         RENAME => Some(true),
                         COLLAPSE_ALL => Some(app.session.is_enabled("layer.setExpanded")),
-                        LAYER_CLEANUP => Some(false),
                         EFFECTS_TOGGLE => Some(app.session.is_enabled("layer.setEffectsVisible")),
                         _ => None,
                     };

@@ -23,9 +23,8 @@ const PREFIX: &str = "edit.fill.script.";
 /// The side of the preview's sample area, in pattern pixels.
 const PREVIEW: u32 = 256;
 
-/// The Preset entries: (value, label). Load, Save and Delete are listed greyed until presets can be filed.
-const PRESETS: [(&str, &str); 5] =
-    [("default", "Default"), ("load", "Load Preset..."), ("save", "Save Preset..."), ("delete", "Delete Preset..."), ("custom", "Custom")];
+/// The Preset entries: (value, label).
+const PRESETS: [(&str, &str); 2] = [("default", "Default"), ("custom", "Custom")];
 
 /// The dialog key of `script`.
 pub(crate) fn key(script: &str) -> String {
@@ -114,12 +113,7 @@ fn symmetry_types() -> Vec<(String, Label)> {
 /// The dialog rows of `script`'s `controls`; Max distance from path is greyed without a selected path (`has_path`).
 fn rows(script: &str, controls: &[Control], has_path: bool) -> Vec<Param> {
     let presets = PRESETS.iter().map(|(k, l)| (k.to_string(), Label::from(tl!(l)))).collect();
-    let mut rows = vec![
-        Param::new("preset", tl!("Preset:"), ParamKind::choice(presets, Some("default".into())))
-            .disabled_options(["load", "save", "delete"])
-            .separated_at(1)
-            .separated_at(4),
-    ];
+    let mut rows = vec![Param::new("preset", tl!("Preset:"), ParamKind::choice(presets, Some("default".into()))).separated_at(1)];
     for c in controls {
         if is_choice(c.key) {
             let default = format!("{}", c.default as i64);

@@ -13,14 +13,12 @@ use serde_json::json;
 use crate::PhotocraftApp;
 use crate::layers_panel_nodes::painted_layer;
 use crate::panels::layers_events::apply_layers_events;
-use crate::panels::layers_tree::{COLLAPSE_ALL, LAYER_CLEANUP, PhotoLayers, RENAME, row_menu, row_menu_rows};
+use crate::panels::layers_tree::{COLLAPSE_ALL, PhotoLayers, RENAME, row_menu, row_menu_rows};
 
 const SEP: &str = "―";
 
 /// The plain group's menu: label, the value it runs; `None` is a separator.
 const PLAIN_GROUP: &[Option<(&str, &str)>] = &[
-    Some(("Layer Cleanup", LAYER_CLEANUP)),
-    None,
     Some(("New Layer…", "layer.new.layer")),
     Some(("New Group…", "layer.new.group")),
     Some(("Duplicate Group…", "layer.duplicate")),
@@ -148,7 +146,6 @@ fn a_groups_name_opens_the_group_menu_in_the_reference_order() {
     for (case, id) in [("a plain group", group), ("a group holding a group", holder), ("a nested group", nested)] {
         let menu = menu_of(&mut app, id);
         assert_eq!(pins(&menu), plan(PLAIN_GROUP), "{case}");
-        assert!(!menu.iter().find(|e| e.value().is_some_and(|v| v == LAYER_CLEANUP)).unwrap().is_enabled(), "{case}: Layer Cleanup is greyed");
     }
 }
 
@@ -248,9 +245,6 @@ fn other_rows_keep_the_layer_menu() {
     rows.push(("artboard", group));
     for (case, id) in rows {
         let menu = menu_of(&mut app, id);
-        let got = values(&menu);
-        // Layer Cleanup marks the group menus; Collapse All Groups is in the layer menu too (#18483).
-        assert!(!got.iter().any(|v| v == LAYER_CLEANUP), "{case}: {got:?}");
         assert_eq!(menu.first().map(|e| e.label().as_str().to_string()).as_deref(), Some("Blending Options…"), "{case} leads with Blending Options…");
         assert!(menu.iter().any(|e| e.label().as_str() == "Rename Layer…"), "{case} keeps Rename Layer…");
         let st = app.session.active().unwrap();

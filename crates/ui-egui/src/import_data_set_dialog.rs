@@ -1,5 +1,4 @@
-//! The session-only Import Data Set form. Import options not supported by the typed command
-//! are retained for the dialog but refused explicitly on OK instead of being silently ignored.
+//! The session-only Import Data Set form.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -30,13 +29,11 @@ struct Input {
 struct Settings {
     file: Input,
     encoding: String,
-    first_column: bool,
-    replace: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { file: Input::default(), encoding: "automatic".into(), first_column: false, replace: true }
+        Self { file: Input::default(), encoding: "automatic".into() }
     }
 }
 
@@ -108,8 +105,6 @@ fn rows() -> Vec<Param> {
         .separated_at(1)
         .separated_at(3)
         .separated_at(5),
-        Param::new("useFirstColumn", tl!("Use First Column For Data Set Names"), ParamKind::bool(false)),
-        Param::new("replaceExisting", tl!("Replace Existing Data Sets"), ParamKind::bool(true)),
     ]
 }
 
@@ -122,8 +117,6 @@ pub(crate) fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
     let mut fields = DialogFields::new();
     fields.set("path", last.file.path.clone());
     fields.set("encoding", last.encoding);
-    fields.set("useFirstColumn", last.first_column);
-    fields.set("replaceExisting", last.replace);
     let rows = rows();
     let id = params::open_param_unsaved(app, COMMAND, fields, json!({"document": doc.0}), move |fields| {
         let ready = fields.text("path").is_some_and(|path| !path.trim().is_empty());
@@ -192,16 +185,6 @@ fn choose(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) -> Result<
     })
 }
 
-fn unsupported(settings: &Settings) -> Option<String> {
-    if settings.first_column {
-        Some(tl!("Using the first column for data set names is not supported yet.").to_string())
-    } else if !settings.replace {
-        Some(tl!("Keeping existing data sets during import is not supported yet.").to_string())
-    } else {
-        None
-    }
-}
-
 pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
     let Some(open) = app.ui.import_data_set_dialog.open.take().filter(|open| open.id == result.id) else { return };
     let path = result.fields.text("path").unwrap_or_default().to_string();
@@ -209,8 +192,6 @@ pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamRe
     let settings = Settings {
         file,
         encoding: result.fields.text("encoding").unwrap_or("automatic").to_string(),
-        first_column: result.fields.bool("useFirstColumn").unwrap_or(false),
-        replace: result.fields.bool("replaceExisting").unwrap_or(true),
     };
     // Remember an attempted OK before parsing or dispatch, including a failed import. Cancel
     // never writes this state, and the state is intentionally absent from persisted UiState.
@@ -219,23 +200,20 @@ pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamRe
         "automatic" => "auto",
         other => other,
     };
-    let outcome = match unsupported(&settings) {
-        Some(error) => Err(error),
-        None => app.with_document(open.document, |app| {
-            if let Some(bytes) = &settings.file.contents {
-                if let Some(why) = app.session.disabled_reason(COMMAND) {
-                    return Err(why);
-                }
-                let params = json!({"encoding": encoding});
-                let text = photocraft_engine::decode_data_sets(bytes.as_slice(), &params).map_err(|error| error.to_string())?;
-                let reply = photocraft_engine::import_data_sets_text(&mut app.session, &text, &params).map_err(|error| error.to_string())?;
-                app.sync_views();
-                Ok(reply)
-            } else {
-                app.run(COMMAND, json!({"path": settings.file.path, "encoding": encoding}))
+    let outcome = app.with_document(open.document, |app| {
+        if let Some(bytes) = &settings.file.contents {
+            if let Some(why) = app.session.disabled_reason(COMMAND) {
+                return Err(why);
             }
-        }),
-    };
+            let params = json!({"encoding": encoding});
+            let text = photocraft_engine::decode_data_sets(bytes.as_slice(), &params).map_err(|error| error.to_string())?;
+            let reply = photocraft_engine::import_data_sets_text(&mut app.session, &text, &params).map_err(|error| error.to_string())?;
+            app.sync_views();
+            Ok(reply)
+        } else {
+            app.run(COMMAND, json!({"path": settings.file.path, "encoding": encoding}))
+        }
+    });
     if let Err(error) = outcome {
         crate::dialogs::alerts::alert(app, error);
     }

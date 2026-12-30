@@ -19,7 +19,14 @@ use crate::menus::invoke;
 /// `enumerated: false`, so the alert says the search is not available instead of blaming a device
 /// it never queried. Only the Windows tests read it; off Windows the item opens nothing.
 #[cfg(target_os = "windows")]
-const MESSAGE: &str = "PhotoCraft cannot search for WIA devices yet.";
+const MESSAGE: &str = "PhotoStrike cannot search for WIA devices yet.";
+
+#[test]
+fn wia_support_is_omitted_from_the_live_menu_catalog() {
+    assert!(!crate::menu_catalog::CATALOG.iter().any(|entry| entry.3 == "file.import.wiaSupport"));
+    let (app, _) = app_with(false);
+    assert!(!crate::menus::menu_rows(&app).iter().any(|row| row.command.id == "file.import.wiaSupport"));
+}
 
 /// An app without a document, or with a 60 x 40 white one.
 fn app_with(document: bool) -> (Box<PhotocraftApp>, egui::Context) {

@@ -87,7 +87,7 @@ fn managed_colors_show_the_profile_and_driver_warning_without_an_installed_print
         assert!(params.get(key).is_none(), "{key} is presentation only");
     }
 
-    choose_handling(&mut h, "PhotoCraft Manages Colors");
+    choose_handling(&mut h, "PhotoStrike Manages Colors");
     assert_eq!(fields(&h, id)["colorHandling"], "photocraftManages");
     assert_layout(&h, DISABLE)?;
     assert!(text_y(&h, ENABLE).is_none());
@@ -103,7 +103,7 @@ fn managed_colors_show_the_profile_and_driver_warning_without_an_installed_print
     }
     assert_eq!(print_params(&mut h, id)?["bpc"], false);
 
-    choose_handling(&mut h, "PhotoCraft Manages Colors");
+    choose_handling(&mut h, "PhotoStrike Manages Colors");
     assert_controls(&h, false, Toggled::False);
     Ok(())
 }

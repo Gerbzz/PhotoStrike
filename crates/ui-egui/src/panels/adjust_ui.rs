@@ -10,7 +10,6 @@ use craft::behavior::EditEvent;
 // PLAN: `craft::cms` needs the umbrella's `cms` feature in crates/ui-egui/Cargo.toml (not in this set).
 use craft::cms::lutfile::{LutError, LutFile, write_cube};
 use craft::color_ui::ui::{LutChoice, LutPicker};
-use craft::host::{PickRequest, Picked};
 use craft::ui::choice::{Checkbox, Radio, RadioGroup};
 use craft::ui::contract::{Bind, Entry, Props as _, Show, ShowContainer};
 use craft::ui::pickers::Select;
@@ -83,76 +82,6 @@ fn apply_loaded(app: &mut PhotocraftApp, layer: LayerId, loaded: Result<LutFile,
     }
 }
 
-/// The lookup the panel's radio rows choose between, as the reference application lists them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-enum Lookup {
-    Lut,
-    Abstract,
-    DeviceLink,
-}
-
-/// The row of the profile kind `kind`: its radio's label, its dropdown's name and face, and the class the file must have.
-fn profile_row(kind: Lookup) -> (&'static str, &'static str, &'static str, craft::cms::ProfileClass) {
-    match kind {
-        Lookup::Abstract => (tl!("Abstract"), tl!("Abstract Profile"), tl!("Load Abstract Profile…"), craft::cms::ProfileClass::Abstract),
-        _ => (tl!("Device Link"), tl!("Device Link Profile"), tl!("Load DeviceLink Profile…"), craft::cms::ProfileClass::DeviceLink),
-    }
-}
-
-/// What a picked ICC profile file means for the row of `kind`: the wrong kind of profile is refused, and the right
-/// kind is reported as not applied yet (applying abstract and device link profiles is #14428), so the layer keeps its
-/// LUT either way and the status bar says why.
-fn profile_answer(kind: Lookup, name: &str, bytes: &[u8]) -> String {
-    let (_, _, _, class) = profile_row(kind);
-    match craft::cms::Profile::parse(bytes) {
-        Ok(profile) if profile.class == class => {
-            let template = match kind {
-                Lookup::Abstract => tl!("Applying abstract profiles is not supported yet: {name} was not applied, the layer keeps its LUT."),
-                _ => tl!("Applying device link profiles is not supported yet: {name} was not applied, the layer keeps its LUT."),
-            };
-            crate::i18n::fmt(template, &[("name", name)])
-        }
-        Ok(_) => {
-            let template = match kind {
-                Lookup::Abstract => tl!("{name} is not an abstract profile."),
-                _ => tl!("{name} is not a device link profile."),
-            };
-            crate::i18n::fmt(template, &[("name", name)])
-        }
-        Err(e) => crate::i18n::fmt(tl!("{name} could not be read as an ICC profile: {error}"), &[("name", name), ("error", &e.to_string())]),
-    }
-}
-
-/// Asks for an ICC profile for the row of `kind` (its radio or its dropdown's Load entry, as the reference application
-/// opens the Load dialog from both) and reports what it means in the status bar.
-fn ask_profile(app: &mut PhotocraftApp, kind: Lookup) {
-    let request = PickRequest::open("iccProfile").title(tl!("Load")).filter(tl!("ICC Profile"), &["icc", "icm"]);
-    let asked = app.ask_file(request, move |app, picked| {
-        let (name, bytes) = match picked {
-            Picked::Paths(paths) => {
-                let Some(path) = paths.into_iter().next() else { return Ok(Value::Null) };
-                let name = path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned());
-                let bytes = std::fs::read(&path).map_err(|e| format!("{name}: {e}"))?;
-                (name, bytes)
-            }
-            Picked::Contents(files) => {
-                let Some(file) = files.into_iter().next() else { return Ok(Value::Null) };
-                file
-            }
-            Picked::Saved { .. } => return Err(crate::file_dialog::UNEXPECTED.into()),
-            Picked::Unavailable(error) | Picked::Failed(error) => return Err(error),
-            _ => return Ok(Value::Null),
-        };
-        app.ui.status = profile_answer(kind, &name, &bytes);
-        app.ui.status_error = true;
-        Ok(Value::Null)
-    });
-    if let Err(e) = asked {
-        app.ui.status = e;
-        app.ui.status_error = true;
-    }
-}
-
 /// A Data Order or Table Order radio pair over the kept `.cube`'s order, `bgr` being the BGR choice, in a group box
 /// captioned `label` as the reference application has it (#25618).
 fn order_pair(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: LayerId, key: &str, label: &'static str, bgr: bool) {
@@ -171,19 +100,17 @@ fn order_pair(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: LayerId, key: &str
     }
 }
 
-/// The Color Lookup layer's controls, as the reference application lays them out: three radio rows, 3DLUT File,
-/// Abstract and Device Link, each with its dropdown; the Dither checkbox; and Data Order and Table Order while a `.cube`
-/// is the LUT. There is no interpolation choice: a new layer interpolates tetrahedrally, as the dialog does (#18364);
-/// an agent can still set `interpolation` through `layer.setAdjustment`. The profile rows load a profile and say that
-/// applying it is not supported yet: the layer always holds a LUT, so its radio stays on 3DLUT File.
+/// The Color Lookup layer's controls: the 3DLUT File picker, the Dither checkbox, and Data Order and
+/// Table Order while a `.cube` is the LUT. There is no interpolation choice: a new layer interpolates
+/// tetrahedrally, as the dialog does (#18364); an agent can still set `interpolation` through
+/// `layer.setAdjustment`.
 pub fn color_lookup_editor(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: LayerId, adj: &Adjustment) {
     let Adjustment::ColorLookup { dither, source, lut, .. } = adj else { return };
-    // A 3D LUT is an RGB table: 8-bit CMYK and Lab documents grey its row, and 8-bit Lab greys Device Link too (#25617);
+    // A 3D LUT is an RGB table: 8-bit CMYK and Lab documents grey its row (#25617);
     // the other depths are not measured and keep today's rows.
     let (mode, depth) = app.session.active().map_or((None, None), |d| (Some(d.doc.mode), Some(d.doc.depth)));
     let measured = depth == Some(SampleType::U8);
     let lut_row = !(measured && matches!(mode, Some(ColorMode::Cmyk | ColorMode::Lab)));
-    let device_link_row = !(measured && mode == Some(ColorMode::Lab));
     let mut shown = choice_of(adj);
     if let Some((layer, params)) = &app.live_adjust
         && *layer == id
@@ -193,40 +120,22 @@ pub fn color_lookup_editor(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: Layer
     }
     let folder = Some(app.session.prefs().file_handling.lut_folder.clone()).filter(|f| !f.is_empty()).map(PathBuf::from);
     let mut picked = None;
-    let mut asked = None;
-    let rows = RadioGroup::new(tl!("Lookup"), Bind::given(Lookup::Lut)).show(ui, |ui, _| {
-        egui::Grid::new(("colorLookupRows", id.0)).num_columns(2).show(ui, |ui| {
-            ui.add_enabled_ui(lut_row, |ui| Radio::new(Lookup::Lut).label(tl!("3DLUT File")).show(ui));
-            if lut_row || lut.is_none() {
-                // A new layer's face reads Load 3D LUT..., with no separate None entry (#25618).
-                let mut picker = LutPicker::new(Bind::given(shown.clone())).load_prompt();
-                if let Some(folder) = &folder {
-                    picker = picker.folder(folder.clone());
-                }
-                picked = Some(ui.add_enabled_ui(lut_row, |ui| picker.show(ui)).inner);
-            } else {
-                // The layer keeps its LUT for a later conversion to RGB; the greyed face reads Other.
-                let other = [Entry::new(true, tl!("Other"))];
-                ui.add_enabled_ui(false, |ui| Select::new(tl!("3DLUT File"), Bind::given(true), &other).show(ui));
+    egui::Grid::new(("colorLookupRows", id.0)).num_columns(2).show(ui, |ui| {
+        ui.add_enabled_ui(lut_row, |ui| ui.label(tl!("3DLUT File")));
+        if lut_row || lut.is_none() {
+            // A new layer's face reads Load 3D LUT..., with no separate None entry (#25618).
+            let mut picker = LutPicker::new(Bind::given(shown.clone())).load_prompt();
+            if let Some(folder) = &folder {
+                picker = picker.folder(folder.clone());
             }
-            ui.end_row();
-            for kind in [Lookup::Abstract, Lookup::DeviceLink] {
-                let (label, name, load, _) = profile_row(kind);
-                let on = kind == Lookup::Abstract || device_link_row;
-                ui.add_enabled_ui(on, |ui| Radio::new(kind).label(label).show(ui));
-                // One entry, Load …; the face reads the same while nothing is loaded, as no profile ever is.
-                let entries = [Entry::new(true, load)];
-                let out = ui.add_enabled_ui(on, |ui| Select::new(name, Bind::given(false), &entries).unlisted_label(load).show(ui)).inner;
-                if out.events.committed().is_some() {
-                    asked = Some(kind);
-                }
-                ui.end_row();
-            }
-        });
+            picked = Some(ui.add_enabled_ui(lut_row, |ui| picker.show(ui)).inner);
+        } else {
+            // The layer keeps its LUT for a later conversion to RGB; the greyed face reads Other.
+            let other = [Entry::new(true, tl!("Other"))];
+            ui.add_enabled_ui(false, |ui| Select::new(tl!("3DLUT File"), Bind::given(true), &other).show(ui));
+        }
+        ui.end_row();
     });
-    if let Some(kind) = rows.output.events.committed().copied().filter(|kind| *kind != Lookup::Lut) {
-        asked = Some(kind);
-    }
     if let Some(out) = picked {
         for event in &out.edit.events {
             match event {
@@ -247,9 +156,6 @@ pub fn color_lookup_editor(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: Layer
         if let Some(loaded) = out.loaded {
             apply_loaded(app, id, loaded);
         }
-    }
-    if let Some(kind) = asked {
-        ask_profile(app, kind);
     }
     let dithered = Checkbox::new(Bind::given(*dither)).label(tl!("Dither")).show(ui);
     if let Some(on) = dithered.events.committed().copied() {

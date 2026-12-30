@@ -47,7 +47,7 @@ fn open_panel(h: &mut Harness<'static, Box<PhotocraftApp>>) -> Result<Value, Str
     opened
 }
 
-const OFF: &str = "AI agents may not use PhotoCraft now";
+const OFF: &str = "AI agents may not use PhotoStrike now";
 
 #[test]
 fn without_the_flag_window_has_no_agent_item_and_the_command_is_refused() {

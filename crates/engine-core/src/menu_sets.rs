@@ -95,7 +95,7 @@ pub fn modified(p: &Preferences) -> bool {
 pub fn load(next: &mut Preferences, p: &Value) -> Result<bool, String> {
     let Some(v) = p.get("useSet") else { return Ok(false) };
     let name = v.as_str().ok_or("`useSet` is a set name")?.trim();
-    if name.is_empty() || name.eq_ignore_ascii_case(DEFAULTS_NAME) {
+    if name.is_empty() || crate::shortcut_sets::is_defaults_name(name) {
         next.menus = MenuSet::default();
         next.menu_set = String::new();
     } else {
@@ -165,7 +165,7 @@ pub fn store(next: &mut Preferences, p: &Value) -> Result<bool, String> {
     }
     if let Some(v) = p.get("activeSet") {
         let name = v.as_str().ok_or("`activeSet` is a set name")?.trim();
-        if name.is_empty() || name.eq_ignore_ascii_case(DEFAULTS_NAME) {
+        if name.is_empty() || crate::shortcut_sets::is_defaults_name(name) {
             next.menu_set = String::new();
         } else if next.menu_sets.contains_key(name) {
             next.menu_set = name.to_string();

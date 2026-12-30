@@ -296,8 +296,11 @@ const RETRY_FIRST: Duration = Duration::from_secs(1);
 const RETRY_MAX: Duration = Duration::from_secs(60);
 /// Re-check free space after this much scratch growth.
 const SPACE_CHECK_EVERY: u64 = 64 << 20;
-/// Leave at least max(1 GiB, 5 % of the volume) free for the system and other programs.
+/// Leave at least clamp(5 % of the volume, 1 GiB, 16 GiB) free for the system and other programs.
+/// Capping the reserve at 16 GiB prevents multi-terabyte volumes with hundreds of gigabytes free
+/// from falsely pausing spilling as "low on free space".
 const RESERVE_MIN: u64 = 1 << 30;
+const RESERVE_MAX: u64 = 16 << 30;
 /// How long a caller waits for the scratch folder to answer. A healthy disk answers in far less;
 /// the query goes on after this and its answer still counts when it comes.
 const QUERY_WAIT: Duration = Duration::from_secs(2);
@@ -647,7 +650,7 @@ fn apply_space(c: &mut Config, used: u64, space: Option<(u64, u64)>) {
 }
 
 fn growth_limit(used: u64, available: u64, total: u64) -> u64 {
-    used.saturating_add(available.saturating_sub(RESERVE_MIN.max(total / 20)))
+    used.saturating_add(available.saturating_sub((total / 20).clamp(RESERVE_MIN, RESERVE_MAX)))
 }
 
 /// Publish the scratch size the volume and the size limit allow.
@@ -1251,6 +1254,8 @@ pub(crate) mod tests {
         assert_eq!(growth_limit(used, 2 * GIB, 10 * GIB), used + GIB);
         assert_eq!(growth_limit(used, 7 * GIB, 100 * GIB), used + 2 * GIB);
         assert_eq!(growth_limit(used, 3 * GIB, 100 * GIB), used);
+        // Multi-terabyte volumes cap the reserve at 16 GiB rather than demanding 200+ GiB free.
+        assert_eq!(growth_limit(used, 180 * GIB, 4000 * GIB), used + 164 * GIB);
     }
 
     #[cfg(windows)]

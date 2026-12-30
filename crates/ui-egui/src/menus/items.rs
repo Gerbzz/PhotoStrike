@@ -270,6 +270,10 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
         extra.push(with_state(app, id, row));
     }
     for c in photocraft_engine::command_specs().iter().filter(|c| !c.menu.is_empty()) {
+        // WIA scanner enumeration is not wired yet; keep the engine command for scripts/tests without exposing a dead File > Import entry.
+        if c.id == "file.import.wiaSupport" {
+            continue;
+        }
         let mut row = Row::new(c.menu, c.id, c.label).enabled(is_enabled(app, c.id));
         if let Some(chord) = shortcut_of(app, c.id, c.shortcut) {
             row = row.shortcut(chord);

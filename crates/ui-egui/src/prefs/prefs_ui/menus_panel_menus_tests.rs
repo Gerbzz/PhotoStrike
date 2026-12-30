@@ -88,38 +88,35 @@ fn a_flyout_marks_its_hidden_and_coloured_items_and_the_layers_flyout_ignores_th
     assert!(rows.iter().any(is_hidden), "hiding does not depend on it");
 }
 
-/// The Character flyout's two greyed submenu rows have no command, yet Edit › Menus lists them under Character with
-/// their old ids and hides them from the flyout.
+/// The Character flyout lists only live commands (omitting unimplemented greyed submenus) and hides them cleanly.
 #[test]
-fn the_character_flyouts_greyed_submenus_stay_listed_and_hideable() {
+fn the_character_flyouts_live_rows_are_listed_and_hideable() {
     let mut app = app();
     let ctx = app.ctx().clone();
     let rows = super::shortcuts::panel_menu_rows(&app, &ctx);
-    let ids: Vec<String> = ["characterMenu.characterAlignment", "characterMenu.middleEasternFeatures"]
-        .into_iter()
-        .map(|key| MenuCustomization::panel_item_id("character", key))
-        .collect();
-    for (id, label) in ids.iter().zip(["Character Alignment", "Middle Eastern Features"]) {
-        assert!(rows.iter().any(|r| r.command.id == *id && r.label.ends_with(label)), "{label} is listed as {id}");
+    for removed in ["characterMenu.characterAlignment", "characterMenu.middleEasternFeatures"] {
+        let id = MenuCustomization::panel_item_id("character", removed);
+        assert!(!rows.iter().any(|r| r.command.id == id), "{removed} must not be listed");
     }
-    app.run("edit.menus", json!({"hide": [ids[0].clone()]})).unwrap();
+    let id = first_item(&app, "character");
+    assert!(rows.iter().any(|r| r.command.id == id && r.label.ends_with("Change Text Orientation")), "Change Text Orientation is listed as {id}");
+    app.run("edit.menus", json!({"hide": [id]})).unwrap();
     let hidden = panel_docking::customized_rows(&app, "character").iter().filter(|row| is_hidden(row)).count();
-    assert_eq!(hidden, 1, "the hidden submenu row is marked hidden, the other is not");
+    assert_eq!(hidden, 1, "the hidden row is marked hidden");
 }
 
-/// Under another interface language, the two greyed submenu rows keep their English label, as every Menus tab row does:
-/// the tab's search finds them by their English name as well as by the name it shows.
+/// Under another interface language, Character flyout rows remain searchable by both English and localized names.
 #[test]
-fn the_character_flyouts_greyed_submenus_are_found_by_their_english_name() {
-    const CATALOG: &str = "\tMiddle Eastern Features\tNahoestliche Funktionen\n\tCharacter Alignment\tZeichenausrichtung\n";
+fn the_character_flyouts_rows_are_found_by_their_english_name() {
+    const CATALOG: &str = "\tChange Text Orientation\tTextausrichtung aendern\n";
     let app = app();
     let ctx = app.ctx().clone();
     let german = crate::i18n::fixture_lang("de", CATALOG);
     let _german = crate::i18n::language_scope(german);
     let rows = super::shortcuts::panel_menu_rows(&app, &ctx);
-    let id = MenuCustomization::panel_item_id("character", "characterMenu.middleEasternFeatures");
+    let id = first_item(&app, "character");
     let row = rows.iter().find(|row| row.command.id == id).expect("the row is listed");
-    for text in ["Middle Eastern Features", "Nahoestliche Funktionen"] {
+    for text in ["Change Text Orientation", "Textausrichtung aendern"] {
         let search = super::shortcuts::MenusSearch { text: text.to_string(), match_case: false };
         assert!(search.finds(row), "searching {text:?} finds the row labelled {:?}", row.label);
     }

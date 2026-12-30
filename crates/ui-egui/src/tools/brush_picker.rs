@@ -14,8 +14,7 @@ use craft::draw::ui::brush_presets::{
 };
 use craft::draw::ui::brush_settings::TipAngle;
 use craft::keymap::Mods;
-use craft::ui::buttons::{Button, ToggleButton};
-use craft::ui::choice::Checkbox;
+use craft::ui::buttons::ToggleButton;
 use craft::ui::contract::{Bind, MemoProps, MemoView, Outbox, Props as _, SaveKey, Show as _, TooltipSpec, Tracked, bind_tracked, tooltip};
 use craft::ui::patterns::presets::{PresetEvent, PresetSource};
 use craft::ui::runtime::env::Env;
@@ -634,34 +633,10 @@ fn save(app: &mut PhotocraftApp, settings: &BrushPickerSettings) {
     }
 }
 
-/// A row of the gear menu whose function the app does not have yet: disabled, with the reason as its tooltip. `checked`
-/// makes it a check box.
-fn pending_row(ui: &mut egui::Ui, label: &str, checked: Option<bool>) {
-    let reason = tl!("Not available yet");
-    match checked {
-        Some(on) => {
-            Checkbox::new(Bind::given(on)).label(tl!(label).to_owned()).enabled(false).tooltip(reason).show(ui);
-        }
-        None => {
-            Button::new(tl!(label).to_owned()).enabled(false).tooltip(reason).show(ui);
-        }
-    }
-}
-
 /// The app's rows of the picker's gear menu, by section.
 fn gear_rows(ui: &mut egui::Ui, section: GearSection) {
-    match section {
-        GearSection::Create => pending_row(ui, "New Brush Group…", None),
-        GearSection::Parts => pending_row(ui, "Show Additional Preset Info", Some(true)),
-        // Append Default Brushes… comes before Import Brushes…, Export Selected Brushes… after it (#25082).
-        GearSection::LibraryStart => pending_row(ui, "Append Default Brushes…", None),
-        GearSection::Library => crate::brush_panel::export::menu_row(ui),
-        GearSection::End => {
-            pending_row(ui, "Get More Brushes…", None);
-            pending_row(ui, "Converted Legacy Tool Presets", None);
-            pending_row(ui, "Legacy Brushes", None);
-        }
-        _ => {}
+    if matches!(section, GearSection::Library) {
+        crate::brush_panel::export::menu_row(ui);
     }
 }
 

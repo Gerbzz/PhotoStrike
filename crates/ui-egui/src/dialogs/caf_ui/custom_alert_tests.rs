@@ -108,7 +108,7 @@ fn the_alert_shows_an_icon_beside_its_text() {
         .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
     PhotocraftApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
-    let title = h.get_by_role_and_label(Role::Heading, "PhotoCraft").rect();
+    let title = h.get_by_role_and_label(Role::Heading, "PhotoStrike").rect();
     let message = h.get_by_label_contains(CUSTOM_SAMPLING_ALERT).rect();
     // The prompt draws the icon unnamed, so it shows in the layout: the title starts at the content's start, the
     // message after the icon on its row.

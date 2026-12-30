@@ -168,3 +168,24 @@ fn preference_off_shows_no_flyout() {
     wait(&mut h);
     assert!(!flyout(&h));
 }
+
+#[test]
+fn clicking_an_alternate_in_the_drag_flyout_applies_it() {
+    let (mut h, id) = editing(true);
+    drag_over(&mut h, id, 0, 0);
+    wait(&mut h);
+    assert!(flyout(&h), "the flyout opens after drag");
+    let first_cell = cells(&h)[0].center();
+    h.hover_at(first_cell);
+    h.run_steps(1);
+    button(&mut h, first_cell, true, Modifiers::NONE);
+    button(&mut h, first_cell, false, Modifiers::NONE);
+    h.run_steps(4);
+    assert!(!flyout(&h), "picking an alternate closes the flyout");
+    let st = h.state().session.active().unwrap();
+    let photocraft_doc::LayerContent::Text(layer) = &st.doc.layer(id).unwrap().content else { panic!("type layer") };
+    assert!(
+        !layer.char_runs()[0].style.features.is_empty(),
+        "clicking a drag-flyout alternate applies an OpenType feature to the selected character"
+    );
+}

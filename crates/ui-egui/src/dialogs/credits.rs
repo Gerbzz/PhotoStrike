@@ -97,7 +97,7 @@ fn about_info_for(identity: crate::os_window::LaunchIdentity, version: String, c
     AboutInfo::new(crate::os_window::name_for(identity), tl!("PhotoStrike — a native layered raster image editor written in Rust."), version)
         .community(AboutLink::new(tl!("Community"), crate::links::DISCORD))
         .links(links)
-        .built_with("egui · wgpu · photocraft-engine")
+        .built_with("egui · wgpu · PhotoStrike engine")
 }
 
 fn nightly_about_version(version: &str, commit: Option<&str>) -> String {

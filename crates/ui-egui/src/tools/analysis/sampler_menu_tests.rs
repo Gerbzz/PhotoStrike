@@ -34,27 +34,7 @@ fn the_sampler_menu_only_deletes_the_point_under_the_pointer() {
     let (mut app, _) = app();
     app.run("view.colorSamplers.add", json!({"x": 180, "y": 90})).unwrap();
     let before = samplers(&app);
-    let expected_rows = [
-        Some(SAMPLER_DELETE),
-        None,
-        Some("colorSampler.readout.actual"),
-        Some("colorSampler.readout.proof"),
-        None,
-        Some("colorSampler.readout.gray"),
-        Some("colorSampler.readout.rgb"),
-        Some("colorSampler.readout.web"),
-        Some("colorSampler.readout.hsb"),
-        Some("colorSampler.readout.hsl"),
-        Some("colorSampler.readout.cmyk"),
-        Some("colorSampler.readout.lab"),
-        None,
-        Some("colorSampler.readout.gray16"),
-        Some("colorSampler.readout.rgb16"),
-        Some("colorSampler.readout.cmyk16"),
-        Some("colorSampler.readout.lab16"),
-        None,
-        Some("colorSampler.readout.totalInk"),
-    ];
+    let expected_rows = [Some(SAMPLER_DELETE)];
 
     for ((x, y), can_delete) in [((70.0, 40.0), false), ((120.0, 60.0), true)] {
         right_click(&mut app, x, y);

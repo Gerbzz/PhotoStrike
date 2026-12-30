@@ -104,13 +104,13 @@ fn menu_opens_the_ordered_modal_with_defaults_and_no_implicit_picker() {
     let modal = h.get_by_role_and_label(Role::Dialog, TITLE);
     let file = modal.get_by_role_and_label(Role::Button, "Select File…").rect();
     let encoding = modal.get_by_role_and_label(Role::ComboBox, "Encoding").rect();
-    let first = modal.get_by_role_and_label(Role::CheckBox, "Use First Column For Data Set Names").rect();
-    let replace = modal.get_by_role_and_label(Role::CheckBox, "Replace Existing Data Sets").rect();
-    assert!(file.center().y < encoding.center().y && encoding.center().y < first.center().y && first.center().y < replace.center().y);
+    assert!(file.center().y < encoding.center().y);
+    assert!(modal.query_by_role_and_label(Role::CheckBox, "Use First Column For Data Set Names").is_none());
+    assert!(modal.query_by_role_and_label(Role::CheckBox, "Replace Existing Data Sets").is_none());
     assert!(modal.query_all_by_label("Import Options").next().is_some());
     assert!(modal.query_all_by_label("No file has been selected").next().is_some());
     assert!(modal.get_by_role_and_label(Role::Button, "OK").accesskit_node().is_disabled());
-    assert_eq!((field(&h, id, "encoding"), field(&h, id, "useFirstColumn"), field(&h, id, "replaceExisting")), (json!("automatic"), json!(false), json!(true)));
+    assert_eq!(field(&h, id, "encoding"), json!("automatic"));
     let ctx = h.ctx.clone();
     assert!(crate::dialogs::confirm(h.state_mut(), &ctx, id).is_err());
     assert!(h.state().framework.dialogs.get_by_id::<HostedParamDialog>(id).is_some());
@@ -152,8 +152,7 @@ fn successful_and_failed_ok_close_and_remember_but_cancel_and_escape_discard() {
         let id = open(&mut h);
         assert_eq!(field(&h, id, "path"), json!(good));
         set(&mut h, id, "path", json!(empty));
-        set(&mut h, id, "useFirstColumn", json!(true));
-        set(&mut h, id, "replaceExisting", json!(false));
+        set(&mut h, id, "encoding", json!("utf8"));
         if escape {
             h.key_press(Key::Escape);
         } else {
@@ -164,8 +163,7 @@ fn successful_and_failed_ok_close_and_remember_but_cancel_and_escape_discard() {
     }
     let id = open(&mut h);
     assert_eq!(field(&h, id, "path"), json!(good));
-    assert_eq!(field(&h, id, "useFirstColumn"), json!(false));
-    assert_eq!(field(&h, id, "replaceExisting"), json!(true));
+    assert_eq!(field(&h, id, "encoding"), json!("automatic"));
     set(&mut h, id, "path", json!(empty));
     let before = history(&h);
     confirm(&mut h, id);
@@ -173,22 +171,6 @@ fn successful_and_failed_ok_close_and_remember_but_cancel_and_escape_discard() {
     assert_eq!((count(&h), history(&h)), (2, before));
     let id = open(&mut h);
     assert_eq!(field(&h, id, "path"), json!(empty), "a failed OK still commits the dialog settings");
-}
-
-#[test]
-fn unsupported_nondefault_flags_are_remembered_and_reported_without_importing() {
-    let (mut h, _) = app();
-    let id = open(&mut h);
-    set(&mut h, id, "path", json!("chosen.csv"));
-    set(&mut h, id, "useFirstColumn", json!(true));
-    set(&mut h, id, "replaceExisting", json!(false));
-    let before = history(&h);
-    confirm(&mut h, id);
-    assert!(dismiss_alert(&mut h).contains("not supported"));
-    assert_eq!((count(&h), history(&h)), (0, before));
-    let id = open(&mut h);
-    assert_eq!(field(&h, id, "useFirstColumn"), json!(true));
-    assert_eq!(field(&h, id, "replaceExisting"), json!(false));
     assert!(serde_json::to_value(&h.state().ui).unwrap().get("import_data_set_dialog").is_none(), "the settings are session-only");
 }
 
@@ -214,8 +196,8 @@ fn web_contents_import_and_late_picker_answers_use_the_correct_opening() {
     assert_eq!(field(&h, id, "path"), json!("web.csv"));
     let inspect = call(&mut h, "ui.inspect", json!({}));
     assert!(inspect["result"]["dialogs"].as_array().unwrap().iter().any(|dialog| dialog["fields"]["path"] == "web.csv"));
-    set(&mut h, id, "replaceExisting", json!(false));
-    assert_eq!(field(&h, id, "replaceExisting"), json!(false));
+    set(&mut h, id, "encoding", json!("utf8"));
+    assert_eq!(field(&h, id, "encoding"), json!("utf8"));
 }
 
 #[test]

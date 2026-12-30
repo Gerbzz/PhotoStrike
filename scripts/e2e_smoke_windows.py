@@ -40,6 +40,7 @@ SAMPLE_IMAGE = ROOT / "assets" / "screenshots" / "coastal-study.png"
 
 FORBIDDEN_DEAD_MENUS = {
     "edit.generativeFill",
+    "file.import.wiaSupport",
     "help.checkForUpdates",
     "type.dynamicText.circle",
     "type.dynamicText.arch",
@@ -297,8 +298,14 @@ class ControlClient:
     def exec(self, command: str, params: dict | None = None):
         return self.call("engine.execute", {"command": command, "params": params or {}})
 
-    def screenshot(self, settle_s: float = 0.4) -> bytes:
+    def screenshot(self, settle_s: float = 0.4, require_clean_status: bool = False) -> bytes:
         time.sleep(settle_s)
+        if require_clean_status:
+            insp = self.call("ui.inspect")
+            status = str(insp.get("status", "")) if isinstance(insp, dict) else ""
+            lower = status.lower()
+            assert "low on free space" not in lower, f"unexpected scratch-disk warning in status bar: {status!r}"
+            assert "appdata" not in lower and "users\\" not in lower, f"local user path leaked in status bar: {status!r}"
         shot = self.call("ui.screenshot")
         assert isinstance(shot, dict)
         return base64.b64decode(shot["base64"], validate=True)
@@ -430,7 +437,7 @@ def run_smoke(gui_exe: Path, cli_exe: Path, capture_dir: Path | None, refresh_do
             # Adjustments + Layer Mask screenshot -> Undo/Redo -> Export PNG & JPEG
             app.call("app.open", {"path": str(sample_dst)})
             app.call("ui.set", {"tool": "brush", "fit": True})
-            ws_dark_png = app.screenshot(0.6)
+            ws_dark_png = app.screenshot(0.6, require_clean_status=True)
             ws_dark_audit = audit_dark_screenshot_pixels(ws_dark_png, "workspace-dark", require_orange=True)
             results["checks"]["workspace_dark"] = ws_dark_audit
             if capture_dir is not None:
@@ -470,7 +477,7 @@ def run_smoke(gui_exe: Path, cli_exe: Path, capture_dir: Path | None, refresh_do
             results["checks"]["undo_redo"] = True
 
             # Capture clean Layers dark screenshot before saving temp paths to the status bar
-            layers_dark_png = app.screenshot(0.5)
+            layers_dark_png = app.screenshot(0.5, require_clean_status=True)
             audit_dark_screenshot_pixels(layers_dark_png, "layers-dark", require_orange=True)
             if capture_dir is not None:
                 (capture_dir / "photostrike-layers-dark.png").write_bytes(layers_dark_png)
@@ -479,7 +486,7 @@ def run_smoke(gui_exe: Path, cli_exe: Path, capture_dir: Path | None, refresh_do
             app.exec("layer.newAdjustmentLayer.brightnessContrast", {"brightness": 14, "contrast": 18})
             app.exec("layer.layerMask.revealAll", {})
             app.call("ui.set", {"maskTarget": True})
-            adj_dark_png = app.screenshot(0.6)
+            adj_dark_png = app.screenshot(0.6, require_clean_status=True)
             audit_dark_screenshot_pixels(adj_dark_png, "adjustments-dark", require_orange=True)
             if capture_dir is not None:
                 (capture_dir / "photostrike-adjustments-dark.png").write_bytes(adj_dark_png)
@@ -492,7 +499,7 @@ def run_smoke(gui_exe: Path, cli_exe: Path, capture_dir: Path | None, refresh_do
                     "interface.lightTheme": "craft.pro",
                 }
             })
-            ws_light_png = app.screenshot(0.6)
+            ws_light_png = app.screenshot(0.6, require_clean_status=True)
             light_audit = audit_light_screenshot_pixels(ws_light_png, "workspace-light")
             results["checks"]["workspace_light"] = light_audit
             if capture_dir is not None:

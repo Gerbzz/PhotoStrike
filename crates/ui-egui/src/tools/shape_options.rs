@@ -589,11 +589,20 @@ fn shown_paints(o: &crate::state::ToolOptions, target: Option<&SelectedShape>) -
     }
 }
 
+/// The selected shape layer's path bounds `(layer_id, [x0, y0, x1, y1], editable)` when a shape
+/// layer is active.
+pub(crate) fn selected_shape_bounds(session: &photocraft_engine::Session) -> Option<(u64, [f64; 4], bool)> {
+    let st = session.active()?;
+    let layer = st.doc.layer(st.active_layer?)?;
+    let LayerContent::Shape(sh) = &layer.content else { return None };
+    let (x0, y0, x1, y1) = photocraft_text::area::path_bounds(&sh.path)?;
+    Some((layer.id.0, [x0, y0, x1, y1], !layer.locks.all && !layer.locks.position))
+}
+
 /// The selected shape layer's path size (W, H), as the Pen bar shows it when no shape is being drawn.
 pub(crate) fn selected_shape_size(session: &photocraft_engine::Session) -> Option<(f64, f64)> {
-    let st = session.active()?;
-    let LayerContent::Shape(sh) = &st.doc.layer(st.active_layer?)?.content else { return None };
-    photocraft_text::area::path_bounds(&sh.path).map(|(x0, y0, x1, y1)| (x1 - x0, y1 - y0))
+    let (_, [x0, y0, x1, y1], _) = selected_shape_bounds(session)?;
+    Some((x1 - x0, y1 - y0))
 }
 
 /// The Pen family's Shape-mode stroke width and stroke type cells (#12907), in the Shape tools' unit

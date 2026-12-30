@@ -109,7 +109,7 @@ pub(super) fn after_editor(app: &mut PhotocraftApp, ui: &mut egui::Ui, view: &cr
         return;
     }
     let Some(at) = below_character(app, view, id, flyout.at) else { return };
-    if let Some(i) = show(ui, &cells, at, &mut flyout.open, flyout.from_menu) {
+    if let Some(i) = show(ui, &cells, at, &mut flyout.open) {
         // The pick closes the popup; the style change it makes moves the revision, which would drop it as well.
         if let Err(e) = pick(app, flyout.at, &cells, i) {
             app.ui.status = e;
@@ -222,9 +222,9 @@ fn below_character(app: &mut PhotocraftApp, view: &craft::behavior::CanvasView, 
     Some(view.to_screen(craft::behavior::kurbo::Point::new(p.x, p.y)))
 }
 
-/// The flyout: a grid of the alternates, [`COLUMNS`] to a row, hung under the character. With `picks` (the menu's
-/// popup) a click on a cell closes it and returns that cell's index.
-fn show(ui: &mut egui::Ui, cells: &Cells, at: egui::Pos2, open: &mut bool, picks: bool) -> Option<usize> {
+/// The flyout: a grid of the alternates, [`COLUMNS`] to a row, hung under the character. A click on
+/// a cell closes the popup and returns that cell's index while keeping key focus in the text editor.
+fn show(ui: &mut egui::Ui, cells: &Cells, at: egui::Pos2, open: &mut bool) -> Option<usize> {
     let source = Alternates(cells.clone());
     let family = if cells.style.font_family.is_empty() { photocraft_text::fonts::DEFAULT_FAMILY } else { &cells.style.font_family };
     // The pictures are cached by family, style and cell: the style names the character too, so the alternates of
@@ -237,12 +237,11 @@ fn show(ui: &mut egui::Ui, cells: &Cells, at: egui::Pos2, open: &mut bool, picks
         let grid = TileGrid::<usize>::new(label.to_owned())
             .thumb_size(ThumbSize::Medium)
             .caption(CaptionPlace::None)
-            .select(if picks { SelectMode::Single } else { SelectMode::None })
+            .select(SelectMode::Single)
             .card_columns(cells.alternates.len().min(COLUMNS))
-            .natural_height(true);
-        // The drag's flyout keeps its cells inert: what a click writes there is not measured (#17395). The menu's
-        // popup picks on a click and leaves the key focus in the text editor, so the edit stays live.
-        let grid = if picks { grid.activate(ActivateOn::Click).focus_on_press(false) } else { grid };
+            .natural_height(true)
+            .activate(ActivateOn::Click)
+            .focus_on_press(false);
         let events = grid
             .show_items(ui, &Indices(cells.alternates.len()), &mut |i, _| {
                 let name = crate::i18n::fmt(tl!("Alternate {n} of {count}"), &[("n", &(i + 1).to_string()), ("count", &cells.alternates.len().to_string())]);
@@ -251,8 +250,7 @@ fn show(ui: &mut egui::Ui, cells: &Cells, at: egui::Pos2, open: &mut bool, picks
             .response
             .events;
         for event in events {
-            if picks
-                && let CollectionEvent::Activate(i) = event
+            if let CollectionEvent::Activate(i) = event
                 && i < cells.alternates.len()
             {
                 picked = Some(i);

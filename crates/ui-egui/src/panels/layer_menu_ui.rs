@@ -5,7 +5,7 @@
 use photocraft_doc::text::TextShape;
 use photocraft_doc::{ColorMode, LabelColor, Layer, LayerContent};
 
-use super::layers_tree::{COLLAPSE_ALL, EFFECTS_TOGGLE, LAYER_CLEANUP, RENAME};
+use super::layers_tree::{COLLAPSE_ALL, EFFECTS_TOGGLE, RENAME};
 
 /// One entry: label, command id. `None` = separator.
 pub type Entry = Option<(&'static str, &'static str)>;
@@ -195,8 +195,7 @@ fn group_entries(l: &Layer) -> Vec<Entry> {
     let empty = l.children().is_none_or(<[Layer]>::is_empty);
     let locked = l.locks.all;
     let hidden = !l.visible;
-    // Layer Cleanup is greyed on every group the reference was measured with; PhotoCraft has no such command.
-    let mut v: Vec<Entry> = vec![Some((tl!("Layer Cleanup"), LAYER_CLEANUP)), None];
+    let mut v: Vec<Entry> = Vec::new();
     v.push(Some((tl!("New Layer…"), "layer.new.layer")));
     v.push(Some((tl!("New Group…"), "layer.new.group")));
     v.push(Some((tl!("Duplicate Group…"), "layer.duplicate")));
@@ -261,8 +260,6 @@ fn group_entries(l: &Layer) -> Vec<Entry> {
 /// Ungroup Layers is listed whatever else is selected. Rename Layer… is the panel's own entry.
 fn multi_group_entries() -> Vec<Entry> {
     vec![
-        Some((tl!("Layer Cleanup"), LAYER_CLEANUP)),
-        None,
         Some((tl!("New Layer…"), "layer.new.layer")),
         Some((tl!("New Group…"), "layer.new.group")),
         Some((tl!("Duplicate Layers…"), "layer.duplicate")),

@@ -123,7 +123,7 @@ pub(crate) struct ExportArgs {
     pub(crate) metadata: Option<ExportMetadata>,
 }
 
-/// Convert between formats (.pcraft, .psd, .png, .jpg, .tif, .webp, .exr, …)
+/// Convert between formats (.pstrike, .pcraft, .psd, .png, .jpg, .tif, .webp, .exr, …)
 ///
 /// An <OUT> that is the <IN> file is refused, as the result would replace the original;
 /// --in-place allows it.
@@ -318,11 +318,11 @@ pub(crate) struct CommandsArgs {
 /// Run the MCP server on stdio, kept inside --automation-read-root and --automation-write-root;
 /// refuses to start without both, unless --bridge reaches a running app
 ///
-/// With both roots it works in the open PhotoCraft window when the person lets agents use it
-/// (ArtCraft Launcher › Settings › AI agents) and the window's agent folders lie inside the roots,
+/// With both roots it works in the open PhotoStrike window when the person lets agents use it
+/// (Settings › AI agents) and the window's agent folders lie inside the roots,
 /// otherwise headless inside them; --headless is always headless. The open window is found again
 /// on every call, with no port or token to configure. Prefer absolute root paths in MCP client
-/// configurations. Bridge (--bridge or PHOTOCRAFT_CONTROL_PORT): a running `photocraft --control
+/// configurations. Bridge (--bridge or PHOTOCRAFT_CONTROL_PORT): a running `photostrike --control
 /// <port>`, which keeps agents to its own automation folders (its root flags, else the agent
 /// folders in its preferences); it needs no roots here, root flags are refused, and the token flags
 /// require it.
@@ -334,11 +334,11 @@ pub(crate) struct McpArgs {
     /// Use this local directory to spill pixel tiles while running with --headless
     #[arg(long, value_name = "DIR", requires = "headless")]
     pub(crate) scratch_dir: Option<PathBuf>,
-    /// While agents may use PhotoCraft but it is closed: start it, serve a headless session, or
-    /// fail (default: the app's When PhotoCraft Is Closed setting)
+    /// While agents may use PhotoStrike but it is closed: start it, serve a headless session, or
+    /// fail (default: the app's When PhotoStrike Is Closed setting)
     #[arg(long, value_name = "launch|headless|error", value_parser = when_closed)]
     pub(crate) when_closed: Option<photocraft_engine::prefs::WhenAppClosed>,
-    /// Bridge to the PhotoCraft app listening here instead of a headless engine; a bare port means
+    /// Bridge to the PhotoStrike app listening here instead of a headless engine; a bare port means
     /// 127.0.0.1:<PORT>
     #[arg(long, value_name = "127.0.0.1:PORT", env = "PHOTOCRAFT_CONTROL_PORT", value_parser = bridge)]
     pub(crate) bridge: Option<Bridge>,

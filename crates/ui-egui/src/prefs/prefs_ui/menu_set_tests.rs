@@ -201,7 +201,7 @@ fn save_is_greyed_while_the_set_is_as_saved_and_live_when_it_is_modified() {
     let mut plain = harness(Arc::new(ScriptedFiles::new()));
     plain.state_mut().run("edit.menus", json!({"hide": ["edit.fade"]})).unwrap();
     open_menus(&mut plain);
-    assert_eq!(row_value(&plain), "PhotoCraft Defaults (modified)", "the menus differ from the built-in set");
+    assert_eq!(row_value(&plain), "PhotoStrike Defaults (modified)", "the menus differ from the built-in set");
     assert!(!greyed(&plain, SAVE), "Save is live for a modified built-in set");
     plain.state_mut().run("edit.menus", json!({"reset": true})).unwrap();
     // The dialog's draft is its own: the row reopens as unmodified.
@@ -296,12 +296,12 @@ fn save_on_the_built_in_set_asks_for_a_name_and_the_file_names_the_set() {
     let mut h = harness(files.clone());
     h.state_mut().run("edit.menus", json!({"hide": ["edit.fade"]})).unwrap();
     open_menus(&mut h);
-    assert_eq!(row_value(&h), "PhotoCraft Defaults (modified)");
+    assert_eq!(row_value(&h), "PhotoStrike Defaults (modified)");
     button(&h, SAVE).click();
     h.run_steps(4);
     let asked = files.requests();
     assert_eq!(asked.len(), 1, "Save on the built-in set goes to the Save dialog");
-    assert_eq!(asked[0].file_name.as_deref(), Some("PhotoCraft Defaults (modified) Copy.MNU"), "the measured default name");
+    assert_eq!(asked[0].file_name.as_deref(), Some("PhotoStrike Defaults (modified) Copy.MNU"), "the measured default name");
     assert_eq!(row_value(&h), "My Menus", "the set name is the file name without the extension");
     assert!(greyed(&h, SAVE), "the new set holds the menus as they are");
     assert!(!greyed(&h, DELETE), "and it is a saved set, so Delete is live");
@@ -324,7 +324,7 @@ fn new_always_asks_for_a_name_and_saves_the_menus_in_use_under_it() {
     h.run_steps(4);
     let asked = files.requests();
     assert_eq!(asked.len(), 1, "New goes to the Save dialog");
-    assert_eq!(asked[0].file_name.as_deref(), Some("PhotoCraft Defaults Copy.MNU"), "the measured default name of an unmodified set");
+    assert_eq!(asked[0].file_name.as_deref(), Some("PhotoStrike Defaults Copy.MNU"), "the measured default name of an unmodified set");
     assert_eq!(row_value(&h), "Copy Of Defaults");
     assert!(greyed(&h, SAVE), "the new set is exactly the menus in use");
     ok(&mut h);
@@ -375,7 +375,7 @@ fn delete_removes_the_set_with_ok_and_leaves_the_menus_on_screen() {
     assert!(question::<SetDelete>(h.state()).is_some(), "the confirmation asks first");
     assert_eq!(row_value(&h), "Painting", "nothing is deleted while the box waits");
     answer(&mut h, YES);
-    assert_eq!(row_value(&h), "PhotoCraft Defaults (modified)", "the row is back at the built-in set; the shown menus still hide Edit › Fade");
+    assert_eq!(row_value(&h), "PhotoStrike Defaults (modified)", "the row is back at the built-in set; the shown menus still hide Edit › Fade");
     assert!(greyed(&h, DELETE), "and Delete is greyed again");
     ok(&mut h);
     let p = h.state().session.prefs();
@@ -410,7 +410,7 @@ fn cancel_drops_a_set_the_row_deleted() {
     button(&h, DELETE).click();
     h.run_steps(2);
     answer(&mut h, YES);
-    assert_eq!(row_value(&h), "PhotoCraft Defaults (modified)", "the row moved to the built-in set");
+    assert_eq!(row_value(&h), "PhotoStrike Defaults (modified)", "the row moved to the built-in set");
     crate::prefs_ui::shortcuts::cancel(h.state_mut());
     h.run_steps(2);
     let p = h.state().session.prefs();
@@ -431,7 +431,7 @@ fn a_hand_edited_set_named_like_the_built_in_one_cannot_be_saved_but_can_be_dele
         p.menus.hidden = vec!["edit.fade".into()];
     });
     open_menus(&mut h);
-    assert_eq!(row_value(&h), "PhotoCraft Defaults (modified)", "the row names the set in use, marker and all");
+    assert_eq!(row_value(&h), "PhotoStrike Defaults (modified)", "the row names the set in use, marker and all");
     assert!(greyed(&h, SAVE), "Save is greyed for a name the engine refuses to write");
     assert!(!greyed(&h, DELETE), "Delete can still clear it");
     choose(&mut h, DEFAULTS_NAME);
@@ -504,7 +504,7 @@ fn new_at_the_set_cap_refuses_with_an_error_line_and_ok_still_writes() {
 /// engine's refusal line on the app's status line; the dialog stays open.
 #[test]
 fn a_picked_name_the_engine_refuses_shows_an_error_and_stores_no_set() {
-    let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec!["PhotoCraft Defaults.MNU".into()])]));
+    let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec!["PhotoStrike Defaults.MNU".into()])]));
     let mut h = harness(files.clone());
     with_saved_sets(h.state_mut());
     open_menus(&mut h);
@@ -654,14 +654,14 @@ fn yes_on_the_modified_built_in_set_asks_for_a_name_and_then_switches() {
     h.state_mut().run("edit.menus", json!({"hide": ["edit.fade"], "saveSet": "Painting"})).unwrap();
     h.state_mut().run("edit.menus", json!({"useSet": "", "hide": ["layer.mergeVisible"]})).unwrap();
     open_menus(&mut h);
-    assert_eq!(row_value(&h), "PhotoCraft Defaults (modified)", "the built-in set is in use, with an edit");
+    assert_eq!(row_value(&h), "PhotoStrike Defaults (modified)", "the built-in set is in use, with an edit");
     pick(&mut h, "Painting");
     assert!(asked(&h));
     answer(&mut h, YES);
     h.run_steps(3);
     let asked_files = files.requests();
     assert_eq!(asked_files.len(), 1, "Yes on the built-in set asks the Save dialog for a name");
-    assert_eq!(asked_files[0].file_name.as_deref(), Some("PhotoCraft Defaults (modified) Copy.MNU"), "the measured default name");
+    assert_eq!(asked_files[0].file_name.as_deref(), Some("PhotoStrike Defaults (modified) Copy.MNU"), "the measured default name");
     assert_eq!(row_value(&h), "Painting", "and the switch followed the name");
     ok(&mut h);
     let p = h.state().session.prefs();
@@ -683,12 +683,12 @@ fn yes_whose_name_dialog_is_cancelled_keeps_the_set_and_its_edits() {
     h.state_mut().run("edit.menus", json!({"useSet": "", "hide": ["layer.mergeVisible"]})).unwrap();
     crate::prefs_ui::shortcuts::cancel(h.state_mut());
     open_menus(&mut h);
-    assert_eq!(row_value(&h), "PhotoCraft Defaults (modified)", "the built-in set, with an edit");
+    assert_eq!(row_value(&h), "PhotoStrike Defaults (modified)", "the built-in set, with an edit");
     pick(&mut h, "Web");
     answer(&mut h, YES);
     h.run_steps(3);
     assert_eq!(files.requests().len(), 1, "Yes asked the Save dialog for a name");
-    assert_eq!(row_value(&h), "PhotoCraft Defaults (modified)", "the cancelled dialog switched nothing");
+    assert_eq!(row_value(&h), "PhotoStrike Defaults (modified)", "the cancelled dialog switched nothing");
     button(&h, SAVE).click();
     h.run_steps(4);
     assert_eq!(files.requests().len(), 2, "Save on the built-in set asked its own name");
@@ -842,7 +842,7 @@ fn the_save_dialog_starts_in_the_menu_sets_folder_offering_the_menu_customizatio
     let asked = files.requests();
     assert_eq!(asked.len(), 1, "New goes to the Save dialog");
     assert_eq!(asked[0].directory.as_deref(), Some(menu_sets::folder(tmp.path()).as_path()), "the dialog starts in the menu-sets folder");
-    assert_eq!(asked[0].file_name.as_deref(), Some("PhotoCraft Defaults Copy.MNU"), "the measured default name");
+    assert_eq!(asked[0].file_name.as_deref(), Some("PhotoStrike Defaults Copy.MNU"), "the measured default name");
     let names: Vec<&str> = asked[0].filters.iter().map(|f| f.name.as_str()).collect();
     assert_eq!(names, ["Menu Customization"], "one file type, as measured");
     let exts: Vec<&str> = asked[0].filters.iter().flat_map(|f| f.extensions.iter().map(String::as_str)).collect();

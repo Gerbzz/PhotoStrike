@@ -1453,30 +1453,8 @@ fn add_anchor_row_label(app: &PhotocraftApp, menu: &CanvasToolMenu, label: &'sta
 /// The Color Sampler menu's Delete row: removes the sampler the menu opened on.
 pub const SAMPLER_DELETE: &str = "view.colorSamplers.delete";
 
-/// The Color Sampler's canvas menu (#11733), in the reference application's order: Delete, then
-/// the readout modes for the sampler under the pointer. The readout rows are this menu's own ids
-/// and stay greyed until samplers have their own readout mode.
-pub const SAMPLER_MENU: &[Row] = &[
-    Some(("Delete", SAMPLER_DELETE)),
-    None,
-    Some(("Actual Color", "colorSampler.readout.actual")),
-    Some(("Proof Color", "colorSampler.readout.proof")),
-    None,
-    Some(("Grayscale", "colorSampler.readout.gray")),
-    Some(("RGB Color", "colorSampler.readout.rgb")),
-    Some(("Web Color", "colorSampler.readout.web")),
-    Some(("HSB Color", "colorSampler.readout.hsb")),
-    Some(("HSL Color", "colorSampler.readout.hsl")),
-    Some(("CMYK Color", "colorSampler.readout.cmyk")),
-    Some(("Lab Color", "colorSampler.readout.lab")),
-    None,
-    Some(("Grayscale 16 bit", "colorSampler.readout.gray16")),
-    Some(("RGB 16 bit", "colorSampler.readout.rgb16")),
-    Some(("CMYK 16 bit", "colorSampler.readout.cmyk16")),
-    Some(("Lab 16 bit", "colorSampler.readout.lab16")),
-    None,
-    Some(("Total Ink", "colorSampler.readout.totalInk")),
-];
+/// The Color Sampler's canvas menu (#11733): Delete removes the sampler under the pointer.
+pub const SAMPLER_MENU: &[Row] = &[Some(("Delete", SAMPLER_DELETE))];
 
 /// Is the document `menu` was opened on still the active one (#12359)? A menu built without a
 /// document checks nothing.
@@ -2236,7 +2214,7 @@ pub fn entry_enabled(app: &PhotocraftApp, menu: &CanvasToolMenu, command: &str) 
     if is_eyedropper(menu) {
         return eyedropper_size(command).is_some() || (matches!(command, EYEDROPPER_COPY_HTML | EYEDROPPER_COPY_HEX) && menu.color.is_some());
     }
-    // Off a sampler every row is greyed. The readout rows wait for per-sampler readout modes.
+    // Off a sampler Delete is greyed; on a live sampler it deletes that point.
     if sampler_menu(menu) {
         return command == SAMPLER_DELETE && menu.sampler.is_some() && sampler_current(app, menu);
     }

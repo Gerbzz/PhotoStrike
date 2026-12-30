@@ -50,7 +50,7 @@ fn stroke_width_alert_uses_the_application_title_and_keeps_the_clamped_width() {
             type_value(&mut h, "Stroke width", typed, Key::Enter);
             assert_eq!(h.state().ui.tool_options.stroke_width, kept, "{tool:?}: {typed} clamps");
             let alert = h.get_by_role(Role::AlertDialog);
-            assert_eq!(alert.accesskit_node().label().as_deref(), Some("PhotoCraft"), "{tool:?}: stroke width alert title");
+            assert_eq!(alert.accesskit_node().label().as_deref(), Some("PhotoStrike"), "{tool:?}: stroke width alert title");
             let dialogs = h.state().framework.dialogs.open_dialogs();
             assert_eq!(dialogs.len(), 1, "{tool:?}: one alert");
             let message = &dialogs[0].fields.as_ref().unwrap()["message"];

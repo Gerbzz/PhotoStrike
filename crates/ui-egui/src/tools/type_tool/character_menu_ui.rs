@@ -29,8 +29,6 @@ pub(crate) enum CharacterMenuCommand {
     ChangeTextOrientation,
     #[command(label = "Standard Vertical Roman Alignment")]
     StandardVerticalRomanAlignment,
-    #[command(label = "Tate-chu-yoko")]
-    TateChuYoko,
     #[command(label = "Standard Ligatures")]
     StandardLigatures,
     #[command(label = "Contextual Alternates")]
@@ -69,12 +67,6 @@ pub(crate) enum CharacterMenuCommand {
     Underline,
     #[command(label = "Strikethrough")]
     Strikethrough,
-    #[command(label = "Fractional Widths")]
-    FractionalWidths,
-    #[command(label = "System Layout")]
-    SystemLayout,
-    #[command(label = "No Break")]
-    NoBreak,
     #[command(label = "Reset Character")]
     ResetCharacter,
 }
@@ -82,11 +74,6 @@ pub(crate) enum CharacterMenuCommand {
 use CharacterMenuCommand as C;
 
 const RESET_CHARACTER: &str = "type.resetCharacter";
-
-/// The ids Edit › Menus has always given the two submenu rows, from when they were command rows (#14447): they carry
-/// them as their key, as they have no command now.
-const CHARACTER_ALIGNMENT: &str = "characterMenu.characterAlignment";
-const MIDDLE_EASTERN_FEATURES: &str = "characterMenu.middleEasternFeatures";
 
 /// The OpenType submenu, in the order of the panel's OpenType buttons ([`OPENTYPE_BUTTONS`]).
 const OPENTYPE: [C; 8] = [
@@ -112,9 +99,6 @@ const JAPANESE: [(C, &str); 3] = [
 /// The character toggles, in menu order.
 const TOGGLES: [C; 8] = [C::FauxBold, C::FauxItalic, C::AllCaps, C::SmallCaps, C::Superscript, C::Subscript, C::Underline, C::Strikethrough];
 
-/// The command rows PhotoCraft has no command for yet: greyed, Fractional Widths with its check.
-const GREYED: [(C, bool); 4] = [(C::TateChuYoko, false), (C::FractionalWidths, true), (C::SystemLayout, false), (C::NoBreak, false)];
-
 /// The Type › OpenType command the OpenType row `command` mirrors.
 fn opentype_id(command: C) -> Option<&'static str> {
     if let Some(&(_, id)) = JAPANESE.iter().find(|(c, _)| *c == command) {
@@ -127,16 +111,9 @@ fn opentype_id(command: C) -> Option<&'static str> {
 /// The rows of the Character panel menu, before the dock's own rows.
 pub(crate) fn panel_rows(_app: &PhotocraftApp) -> Vec<PanelRow> {
     let command = |c: C| PanelRow::Command(CommandRef::from(c));
-    // A submenu PhotoCraft has no entries for yet: greyed, with its arrow, opening nothing. Its key names it in Edit ›
-    // Menus (`panel_item_id`), as the command row it was before, so a saved hidden setting still applies. A saved colour
-    // is stored but not drawn: the pinned craft-libs gives submenu rows no tint.
-    let greyed_submenu = |key: &str, label: &str| PanelRow::keyed(key.to_string(), PanelRow::SubmenuEnabled(label.to_string().into(), false, Vec::new()));
     let mut rows = vec![
         command(C::ChangeTextOrientation),
         command(C::StandardVerticalRomanAlignment),
-        command(C::TateChuYoko),
-        PanelRow::Separator,
-        greyed_submenu(CHARACTER_ALIGNMENT, tl!("Character Alignment")),
         PanelRow::Separator,
         PanelRow::Submenu(tl!("OpenType").to_string().into(), OPENTYPE.into_iter().chain(JAPANESE.map(|(c, _)| c)).map(command).collect()),
     ];
@@ -145,13 +122,6 @@ pub(crate) fn panel_rows(_app: &PhotocraftApp) -> Vec<PanelRow> {
         PanelRow::Separator,
         command(C::Underline),
         command(C::Strikethrough),
-        PanelRow::Separator,
-        command(C::FractionalWidths),
-        command(C::SystemLayout),
-        PanelRow::Separator,
-        command(C::NoBreak),
-        PanelRow::Separator,
-        greyed_submenu(MIDDLE_EASTERN_FEATURES, tl!("Middle Eastern Features")),
         PanelRow::Separator,
         command(C::ResetCharacter),
     ]);
@@ -232,7 +202,7 @@ impl Shown {
         if let Some(i) = JAPANESE.iter().position(|(c, _)| *c == command) {
             return bit(JAPANESE_AT + i as u32);
         }
-        GREYED.iter().any(|(c, on)| *c == command && *on)
+        false
     }
 
     fn states(self) -> Vec<(CommandRef, CommandState)> {
@@ -246,9 +216,6 @@ impl Shown {
         for (i, (command, _)) in JAPANESE.into_iter().enumerate() {
             let enabled = self.0 & (1 << (JAPANESE_ENABLED_AT + i as u32)) != 0;
             states.push((CommandRef::from(command), CommandState::new().enabled(enabled).checked(self.checked(command))));
-        }
-        for (command, on) in GREYED {
-            states.push((CommandRef::from(command), CommandState::new().enabled(false).checked(on)));
         }
         states
     }

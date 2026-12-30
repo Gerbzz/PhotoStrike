@@ -15,17 +15,15 @@ use crate::PhotocraftApp;
 
 type H = Harness<'static, Box<PhotocraftApp>>;
 
-/// The gear menu's rows as the reference application lists them, separators left out.
-const GEAR_ROWS: [&str; 11] = [
+/// The gear menu's live rows in order, separators left out.
+const GEAR_ROWS: [&str; 9] = [
     "New Pattern…",
-    "Rename Pattern…",
     "Delete Pattern…",
     "Text Only",
     "Small Thumbnail",
     "Large Thumbnail",
     "Small List",
     "Large List",
-    "Append Default Patterns…",
     "Import Patterns…",
     "Export Selected Patterns…",
 ];
@@ -136,8 +134,10 @@ fn the_folders_are_closed_when_the_popup_opens() {
 fn the_gear_menu_lists_the_library_rows_in_order() {
     let mut h = opened();
     open_gear(&mut h);
-    let rows: Vec<String> = gear_rows(&h).into_iter().map(|(_, name, _)| name).collect();
+    let listed = gear_rows(&h);
+    let rows: Vec<String> = listed.iter().map(|(_, name, _)| name.clone()).collect();
     assert_eq!(rows, GEAR_ROWS, "the gear menu's rows");
+    assert!(listed.iter().all(|(_, _, disabled)| !disabled), "every listed gear row is live: {listed:?}");
 }
 
 /// New Pattern… defines a pattern into the library, as the Patterns panel's New does.

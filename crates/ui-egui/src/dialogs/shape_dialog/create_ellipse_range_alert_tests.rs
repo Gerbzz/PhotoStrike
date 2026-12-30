@@ -94,6 +94,6 @@ fn the_other_create_dialogs_keep_the_apps_name_on_their_alert() {
     for tool in [Tool::Rectangle, Tool::Triangle, Tool::Polygon] {
         let mut h = dialog(tool);
         type_into(&mut h, "Width", "400000");
-        assert_eq!(alert_titles(&h), ["PhotoCraft"], "{tool:?}: not measured, so unchanged");
+        assert_eq!(alert_titles(&h), ["PhotoStrike"], "{tool:?}: not measured, so unchanged");
     }
 }

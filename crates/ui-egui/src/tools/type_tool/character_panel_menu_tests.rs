@@ -33,20 +33,12 @@ fn row(label: &str) -> Shown {
     Shown::Row { label: label.into(), greyed: false, checked: false, submenu: false }
 }
 
-fn greyed(label: &str) -> Shown {
-    Shown::Row { label: label.into(), greyed: true, checked: false, submenu: false }
-}
-
 fn greyed_checked(label: &str) -> Shown {
     Shown::Row { label: label.into(), greyed: true, checked: true, submenu: false }
 }
 
 fn submenu(label: &str) -> Shown {
     Shown::Row { label: label.into(), greyed: false, checked: false, submenu: true }
-}
-
-fn greyed_submenu(label: &str) -> Shown {
-    Shown::Row { label: label.into(), greyed: true, checked: false, submenu: true }
 }
 
 /// A document with two horizontal Arial-like type layers, both selected.
@@ -178,9 +170,6 @@ fn the_menu_lists_the_reference_entries_in_order() {
     let want = vec![
         row("Change Text Orientation"),
         greyed_checked("Standard Vertical Roman Alignment"),
-        greyed("Tate-chu-yoko"),
-        Shown::Separator,
-        greyed_submenu("Character Alignment"),
         Shown::Separator,
         submenu("OpenType"),
         row("Faux Bold"),
@@ -192,13 +181,6 @@ fn the_menu_lists_the_reference_entries_in_order() {
         Shown::Separator,
         row("Underline"),
         row("Strikethrough"),
-        Shown::Separator,
-        greyed_checked("Fractional Widths"),
-        greyed("System Layout"),
-        Shown::Separator,
-        greyed("No Break"),
-        Shown::Separator,
-        greyed_submenu("Middle Eastern Features"),
         Shown::Separator,
         row("Reset Character"),
     ];
@@ -367,13 +349,12 @@ fn change_text_orientation_turns_the_selected_layers_and_back() {
 }
 
 #[test]
-fn entries_without_a_command_are_greyed_and_change_nothing() {
-    let (mut app, _) = app();
-    for label in [C::TateChuYoko, C::FractionalWidths, C::SystemLayout, C::NoBreak] {
-        assert_eq!(state(&app, label), state(&app, label).enabled(false), "{label:?} is greyed");
-        let revision = app.session.active().unwrap().revision;
-        fire(&mut app, label);
-        assert_eq!(app.session.active().unwrap().revision, revision, "{label:?} changes nothing");
+fn unimplemented_greyed_placeholders_are_omitted_from_the_menu() {
+    let _language = crate::i18n::language_scope(crate::i18n::Lang::EN);
+    let h = open_character_menu();
+    let shown = shown_rows(&h);
+    for removed in ["Tate-chu-yoko", "Character Alignment", "Fractional Widths", "System Layout", "No Break", "Middle Eastern Features"] {
+        assert!(!shown.iter().any(|r| matches!(r, Shown::Row { label, .. } if label == removed)), "{removed} must be omitted: {shown:?}");
     }
 }
 

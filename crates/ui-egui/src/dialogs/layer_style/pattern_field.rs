@@ -95,10 +95,8 @@ impl PatternLook {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum PatternGear {
     New,
-    Rename,
     Delete,
     Look(PatternLook),
-    AppendDefaults,
     Import,
     Export,
 }
@@ -146,17 +144,14 @@ fn gear(ui: &mut egui::Ui, look: &AtomicU8) {
     let label = tl!("Pattern Options").to_string();
     let button = IconButton::new(IconId::new("settings")).label(label.clone()).tooltip(label.clone()).popup(PopupKind::Menu).show(ui);
     let shown = PatternLook::at(look.load(Ordering::Relaxed));
-    let pending = tl!("Not available yet").to_string();
     let mut entries = vec![
         Entry::new(PatternGear::New, tl!("New Pattern…").to_string()),
-        Entry::new(PatternGear::Rename, tl!("Rename Pattern…").to_string()).disabled_reason(pending.clone()),
         Entry::new(PatternGear::Delete, tl!("Delete Pattern…").to_string()),
         Entry::separator(),
     ];
     entries.extend(PatternLook::ALL.map(|each| Entry::new(PatternGear::Look(each), each.label()).checked(each == shown)));
     entries.extend([
         Entry::separator(),
-        Entry::new(PatternGear::AppendDefaults, tl!("Append Default Patterns…").to_string()).disabled_reason(pending),
         Entry::new(PatternGear::Import, tl!("Import Patterns…").to_string()),
         Entry::new(PatternGear::Export, tl!("Export Selected Patterns…").to_string()),
     ]);
@@ -195,8 +190,6 @@ pub(super) fn answer(app: &mut PhotocraftApp, ctx: &egui::Context, picked: Optio
             Some((_, pattern)) => export(app, pattern),
             None => report(app, tl!("Choose a pattern first.").to_string()),
         },
-        // Disabled rows: the app has no command for them yet.
-        PatternGear::Rename | PatternGear::AppendDefaults => {}
     }
 }
 

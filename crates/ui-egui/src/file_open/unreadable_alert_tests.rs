@@ -45,7 +45,7 @@ fn memory_id(app: &PhotocraftApp) -> DialogId {
 }
 
 fn expected(name: &str) -> String {
-    format!("Could not open \"{name}\" because PhotoCraft does not recognize this type of file.")
+    format!("Could not open \"{name}\" because PhotoStrike does not recognize this type of file.")
 }
 
 fn png() -> Vec<u8> {

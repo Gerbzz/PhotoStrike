@@ -16,8 +16,6 @@ const SEP: &str = "―";
 
 /// The plain group's menu by value, `SEP` between the blocks.
 const PLAIN: &[&str] = &[
-    "layersPanel:layerCleanup",
-    SEP,
     "layer.new.layer",
     "layer.new.group",
     "layer.duplicate",

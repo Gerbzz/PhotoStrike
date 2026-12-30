@@ -215,22 +215,59 @@ fn pen_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, open: &mut Ba
         crate::shape_options::pen_paint_swatches(app, ui);
         let ppi = document_ppi(app);
         crate::shape_options::pen_stroke_cells(app, ui, ppi);
-        // W and H (#12907): 0 px with no shape and the live size of the shape being drawn. What
-        // typing into them does was not measured, so it keeps today's behaviour — there was no
-        // field and no effect: these fields apply no edit (the Shape tools have no size fields
-        // yet either, #2496).
+        // W and H (#12907): 0 px with no shape, the live size while drawing (read-only), or the
+        // selected unlocked shape layer's editable width and height.
         let (w, h) = pen_shape_size(app, tool);
-        // The Field shows the "W:" / "H:" caption, as the reference's row prints them; in a bar a
-        // Field already takes its content width. The fields are views: their output applies nothing,
-        // so their label offers no scrub handle either (scrub(false), unlike the editing fields).
-        let _ = Field::new(label(tl!("W:")))
+        let drawing = (tool == Tool::FreeformPen && app.canvas_tools.vector.freeform.draft.is_open())
+            || app.ui.pen.as_ref().is_some_and(|p| !p.draft.knots.is_empty());
+        let editable_shape = (!drawing)
+            .then(|| crate::shape_options::selected_shape_bounds(&app.session))
+            .flatten()
+            .filter(|(_, b, unlocked)| *unlocked && (b[2] - b[0]) > 0.0 && (b[3] - b[1]) > 0.0);
+        let read_only = editable_shape.is_none();
+        let new_w = Field::new(label(tl!("W:")))
             .id_salt("pen-w")
             .side(SideLabel::new().scrub(false))
-            .show(ui, |ui, _| NumberField::new(label(tl!("W:")), Bind::given(Some(w))).unit_kind(UnitKind::Pixels).show(ui));
-        let _ = Field::new(label(tl!("H:")))
+            .show(ui, |ui, _| {
+                NumberField::new(label(tl!("W:")), Bind::given(Some(w)))
+                    .unit_kind(UnitKind::Pixels)
+                    .range(0.0..=300_000.0)
+                    .read_only(read_only)
+                    .show(ui)
+                    .events
+                    .committed()
+                    .copied()
+                    .flatten()
+            })
+            .inner
+            .flatten()
+            .filter(|v| *v >= 1.0);
+        let new_h = Field::new(label(tl!("H:")))
             .id_salt("pen-h")
             .side(SideLabel::new().scrub(false))
-            .show(ui, |ui, _| NumberField::new(label(tl!("H:")), Bind::given(Some(h))).unit_kind(UnitKind::Pixels).show(ui));
+            .show(ui, |ui, _| {
+                NumberField::new(label(tl!("H:")), Bind::given(Some(h)))
+                    .unit_kind(UnitKind::Pixels)
+                    .range(0.0..=300_000.0)
+                    .read_only(read_only)
+                    .show(ui)
+                    .events
+                    .committed()
+                    .copied()
+                    .flatten()
+            })
+            .inner
+            .flatten()
+            .filter(|v| *v >= 1.0);
+        if let Some((layer_id, bounds, _)) = editable_shape {
+            if (new_w.is_some() || new_h.is_some())
+                && let Some(params) = crate::panels::layer_props_ui::transform_params(layer_id, bounds, new_w, new_h, false, 1e-4)
+                && let Err(e) = app.run("edit.transform", params)
+            {
+                app.ui.status = e;
+                app.ui.status_error = true;
+            }
+        }
     }
     // Align Edges, enabled in Shape mode only (greyed in Path mode).
     super::alignment::pen_option(app, ui);

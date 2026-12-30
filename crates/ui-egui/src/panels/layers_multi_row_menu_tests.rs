@@ -12,14 +12,12 @@ use serde_json::json;
 
 use crate::PhotocraftApp;
 use crate::layers_panel_nodes::painted_layer;
-use crate::panels::layers_tree::{COLLAPSE_ALL, LAYER_CLEANUP, PhotoLayers, RENAME, row_menu, row_menu_rows};
+use crate::panels::layers_tree::{COLLAPSE_ALL, PhotoLayers, RENAME, row_menu, row_menu_rows};
 
 const SEP: &str = "―";
 
 /// The menu of a selection with a group: label, the value it runs; `None` is a separator.
 const SELECTION: &[Option<(&str, &str)>] = &[
-    Some(("Layer Cleanup", LAYER_CLEANUP)),
-    None,
     Some(("New Layer…", "layer.new.layer")),
     Some(("New Group…", "layer.new.group")),
     Some(("Duplicate Layers…", "layer.duplicate")),
@@ -164,7 +162,7 @@ fn a_selection_without_a_group_keeps_the_layer_menu() {
     let Doc { mut app, pixel, other, .. } = setup();
     let menu = menu_of(&mut app, &[pixel, other], pixel);
     let values: Vec<String> = menu.iter().filter_map(|e| e.value().cloned()).collect();
-    assert!(!values.iter().any(|v| v == LAYER_CLEANUP || v == COLLAPSE_ALL), "{values:?}");
+    assert!(!values.iter().any(|v| v == COLLAPSE_ALL), "{values:?}");
     assert!(values.iter().any(|v| v == "layer.rasterize.layer"), "Rasterize Layers stays");
     assert_eq!(menu.first().map(|e| e.label().as_str().to_string()).as_deref(), Some("Blending Options…"));
     let st = app.session.active().unwrap();
