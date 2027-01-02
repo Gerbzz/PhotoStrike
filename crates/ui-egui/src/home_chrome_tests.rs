@@ -36,7 +36,7 @@ fn chrome_shown(h: &Harness<'static, Box<PhotocraftApp>>, when: &str) -> bool {
 
 /// Whether the Home page is up: its drop hint and its Pinned Folders heading.
 fn home_content(h: &Harness<'static, Box<PhotocraftApp>>) -> bool {
-    h.query_all_by_label_contains("Drop an image or PSD anywhere").next().is_some() || h.query_all_by_label("Pinned Folders").next().is_some()
+    h.query_all_by_label_contains("Drop an image, .pstrike, or PSD anywhere").next().is_some() || h.query_all_by_label("Pinned Folders").next().is_some()
 }
 
 /// The options bar and the status bar: a widget of each ("Auto-Select:" of the Move tool's options,

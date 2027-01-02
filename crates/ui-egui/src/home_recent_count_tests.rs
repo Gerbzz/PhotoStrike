@@ -138,5 +138,5 @@ fn home_keeps_the_drop_card_with_a_recent_file_count_of_zero() {
     h.state_mut().0.sync_recent();
     h.run_steps(3);
     assert_eq!(listed(&h), 0, "no files are listed");
-    assert!(h.query_by_label_contains("Drop an image or PSD anywhere to open it.").is_some(), "the drop card stays");
+    assert!(h.query_by_label_contains("Drop an image, .pstrike, or PSD anywhere to open it.").is_some(), "the drop card stays");
 }

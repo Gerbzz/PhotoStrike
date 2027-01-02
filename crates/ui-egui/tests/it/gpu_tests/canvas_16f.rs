@@ -165,7 +165,7 @@ fn thirty_two_bit_values_above_one_are_kept() {
 /// A rendered screen: width and RGBA8 rows.
 struct Screen {
     w: u32,
-    h: u32,
+    center: egui::Pos2,
     px: Vec<u8>,
 }
 
@@ -194,7 +194,7 @@ fn screens(cases: Vec<ScreenCase<'_>>) -> Option<Vec<Screen>> {
     let ok2 = ok.clone();
     let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
         egui_kittest::Harness::builder()
-            .with_size(egui::vec2(1000.0, 700.0))
+            .with_size(egui::vec2(1280.0, 720.0))
             .with_pixels_per_point(1.0)
             .with_max_steps(64)
             .wgpu_setup(gpu_canvas::wgpu_setup())
@@ -231,7 +231,8 @@ fn screens(cases: Vec<ScreenCase<'_>>) -> Option<Vec<Screen>> {
             std::fs::create_dir_all(&dir).expect("evidence directory");
             img.save(std::path::Path::new(&dir).join(name)).expect("save UI frame");
         }
-        shown.push(Screen { w: img.width(), h: img.height(), px: img.into_raw() });
+        let center = harness.state().last_canvas_rect.center() * harness.ctx.pixels_per_point();
+        shown.push(Screen { w: img.width(), center, px: img.into_raw() });
         if let Some((doc, setup, name)) = cases.next() {
             harness.state_mut().session.open_document(doc, None);
             harness.state_mut().sync_views();
@@ -241,10 +242,10 @@ fn screens(cases: Vec<ScreenCase<'_>>) -> Option<Vec<Screen>> {
     Some(shown)
 }
 
-/// Distinct gray levels along a screen row inside `x0..x1`, and the largest step between
-/// neighbouring pixels.
-fn screen_levels(img: &Screen, y: u32, x0: u32, x1: u32) -> (usize, i32) {
-    let row: Vec<u8> = (x0..x1).map(|x| img.green(x, y)).collect();
+/// Sample 450 pixels across the middle of the ramp, independent of the dock widths.
+fn screen_levels(img: &Screen) -> (usize, i32) {
+    let x = img.center.x as u32;
+    let row: Vec<u8> = (x - 225..x + 225).map(|sx| img.green(sx, img.center.y as u32)).collect();
     let steps = row.windows(2).map(|w| (w[1] as i32 - w[0] as i32).abs()).max().unwrap_or(0);
     (row.iter().collect::<HashSet<_>>().len(), steps)
 }
@@ -257,7 +258,7 @@ fn sixteen_bit_gradient_on_screen() {
     // the screen can display. The extra source pixels aren't needed to spot banding.
     let doc = gradient(SampleType::U16, 1024, 512, 0.0, 1.0);
     let Some(img) = screen(doc, &[], "photocraft-canvas-16f-gradient.png") else { return };
-    let (n, step) = screen_levels(&img, img.h / 2, 150, 600);
+    let (n, step) = screen_levels(&img);
     assert!(n > 100 && step <= 3, "{n} levels, max step {step}");
 }
 
@@ -279,9 +280,9 @@ fn thirty_two_bit_preview_exposes_values_above_one() {
         return;
     };
     let [ramp, img] = &shown[..] else { panic!("two screens, got {}", shown.len()) };
-    let (n, _) = screen_levels(ramp, ramp.h / 2, 150, 600);
+    let (n, _) = screen_levels(ramp);
     assert!(n > 40, "{n} levels: banded");
-    let got = img.green(img.w * 2 / 5, img.h / 2) as f32;
+    let got = img.green(img.center.x as u32, img.center.y as u32) as f32;
     let dec = |v: f32| if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) };
     let enc = |v: f32| if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
     let want = enc(dec(2.0) / 8.0) * 255.0;

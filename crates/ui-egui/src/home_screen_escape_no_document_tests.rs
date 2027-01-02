@@ -50,7 +50,7 @@ fn assert_empty_workspace(h: &mut H) {
     // Check the rendered panel itself: a hidden dock would not expose its disabled controls.
     let layers = h.query_by_role_and_label(egui::accesskit::Role::TabPanel, "Layers").expect("the Layers panel returns");
     assert!(layers.get_by_role_and_label(egui::accesskit::Role::Button, "Create a new layer").accesskit_node().is_disabled());
-    assert!(h.query_all_by_label_contains("Drop an image or PSD anywhere").next().is_none(), "the Home content is gone");
+    assert!(h.query_all_by_label_contains("Drop an image, .pstrike, or PSD anywhere").next().is_none(), "the Home content is gone");
 }
 
 #[test]

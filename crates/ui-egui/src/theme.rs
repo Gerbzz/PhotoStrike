@@ -1,6 +1,6 @@
 //! Design system: themes, colour tokens, radii, typography.
 //!
-//! - **Studio**: near-black surfaces, rounded cards, Inter + JetBrains Mono, soft violet
+//! - **Studio**: matte charcoal surfaces, rounded cards, Inter + JetBrains Mono, Strike Orange
 //!   accent. Modelled on the look of modern pro editors (such as Photoshop 2025).
 //! - **Studio Light**: the same system on light surfaces.
 //! - **Classic**: a deliberately Windows-2000-era look (grey bevels, square corners, navy selection)
@@ -27,9 +27,9 @@ use std::sync::Arc;
 /// PhotoCraft's own palettes: the suite themes it draws itself, each in the mode it has one for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Palette {
-    /// Photoshop-style Spectrum dark: flat charcoal panels, tab strips, blue accents (darkest brightness).
+    /// Dark Pro workspace with a black tab strip.
     Pro,
-    /// Photoshop's default (second) interface brightness: #535353 panels, #282828 canvas (default).
+    /// Default Pro workspace with a charcoal tab strip.
     ProMedium,
     /// Photoshop's third interface brightness: #B8B8B8 panels (#2661).
     ProLightGray,
@@ -360,35 +360,6 @@ impl Tokens {
 
     fn for_palette(kind: Palette) -> Self {
         match kind {
-            // PhotoStrike default dark: Spotify matte neutral charcoal (#000000 / #121212 / #181818 /
-            // #242424 / #282828, R==G==B zero blue/purple tint) + PWDS Strike Orange (#F97316).
-            Palette::ProMedium => Tokens {
-                dark: kind.is_dark(),
-                chrome: Color32::from_rgb(0x12, 0x12, 0x12),
-                canvas: Color32::from_rgb(0x12, 0x12, 0x12),
-                dock: Color32::from_rgb(0x00, 0x00, 0x00),
-                card: Color32::from_rgb(0x18, 0x18, 0x18),
-                card_border: Color32::from_rgb(0x2A, 0x2A, 0x2A),
-                field: Color32::from_rgb(0x24, 0x24, 0x24),
-                field_border: Color32::from_rgb(0x33, 0x33, 0x33),
-                hover: Color32::from_rgb(0x28, 0x28, 0x28),
-                pressed: Color32::from_rgb(0x33, 0x33, 0x33),
-                text: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-                text_dim: Color32::from_rgb(0xB3, 0xB3, 0xB3),
-                text_faint: Color32::from_rgb(0x90, 0x90, 0x90),
-                icon: Color32::from_rgb(0xE6, 0xE6, 0xE6),
-                accent: Color32::from_rgb(0xF9, 0x73, 0x16),
-                accent_soft: Color32::from_rgba_unmultiplied(0xF9, 0x73, 0x16, 41),
-                accent_border: Color32::from_rgb(0xF9, 0x73, 0x16),
-                accent_text: Color32::from_rgb(0xFB, 0x92, 0x3C),
-                separator: Color32::from_rgb(0x2A, 0x2A, 0x2A),
-                primary_bg: Color32::from_rgb(0xF9, 0x73, 0x16),
-                primary_text: Color32::BLACK,
-                tab_strip: Color32::from_rgb(0x12, 0x12, 0x12),
-                row_selected: Color32::from_rgb(0x3C, 0x27, 0x18),
-                histogram_bg: Color32::from_rgb(0x12, 0x12, 0x12),
-                ..Tokens::for_palette(Palette::Pro)
-            },
             // Neutral medium-light brightness with WCAG AA >= 4.5:1 PWDS Strike Orange.
             Palette::ProLightGray => Tokens {
                 dark: kind.is_dark(),
@@ -445,87 +416,49 @@ impl Tokens {
                 row_selected: Color32::from_rgb(0xFD, 0xE6, 0xD5),
                 ..Tokens::for_palette(Palette::Pro)
             },
-            // Darkest Spotify obsidian charcoal (#000000 void, #121212/#141414 panels) + PWDS Strike Orange.
-            Palette::Pro => Tokens {
-                dark: kind.is_dark(),
-                chrome: Color32::from_rgb(0x0E, 0x0E, 0x0E),
-                canvas: Color32::from_rgb(0x00, 0x00, 0x00),
-                dock: Color32::from_rgb(0x00, 0x00, 0x00),
-                card: Color32::from_rgb(0x14, 0x14, 0x14),
-                card_border: Color32::from_rgb(0x26, 0x26, 0x26),
-                field: Color32::from_rgb(0x1E, 0x1E, 0x1E),
-                field_border: Color32::from_rgb(0x33, 0x33, 0x33),
-                hover: Color32::from_rgb(0x24, 0x24, 0x24),
-                pressed: Color32::from_rgb(0x2E, 0x2E, 0x2E),
-                text: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-                text_dim: Color32::from_rgb(0xB3, 0xB3, 0xB3),
-                text_faint: Color32::from_rgb(0x8C, 0x8C, 0x8C),
-                icon: Color32::from_rgb(0xE6, 0xE6, 0xE6),
-                accent: Color32::from_rgb(0xF9, 0x73, 0x16),
-                accent_soft: Color32::from_rgba_unmultiplied(0xF9, 0x73, 0x16, 41),
-                accent_border: Color32::from_rgb(0xF9, 0x73, 0x16),
-                accent_text: Color32::from_rgb(0xFB, 0x92, 0x3C),
-                separator: Color32::from_rgb(0x26, 0x26, 0x26),
-                shadow: Color32::from_black_alpha(170),
-                primary_bg: Color32::from_rgb(0xF9, 0x73, 0x16),
-                primary_text: Color32::BLACK,
-                danger: Color32::from_rgb(0xEF, 0x44, 0x44),
-                warning: Color32::from_rgb(0xF5, 0x9E, 0x0B),
-                radius_sm: 3.0,
-                radius: 4.0,
-                radius_lg: 6.0,
-                bevel: false,
-                pro: true,
-                tab_strip: Color32::from_rgb(0x0A, 0x0A, 0x0A),
-                row_selected: Color32::from_rgb(0x38, 0x22, 0x14),
-                histogram_bg: Color32::from_rgb(0x12, 0x12, 0x12),
-                histogram_level: 225,
-                caption_close: Color32::from_rgb(196, 43, 28),
-                caption_close_text: Color32::WHITE,
-                scrim: Color32::from_black_alpha(120),
-            },
-            // Studio Dark: Spotify pure matte neutral charcoal (zero violet/blue cast) + PWDS Strike Orange.
-            Palette::Studio => Tokens {
-                dark: kind.is_dark(),
-                chrome: Color32::from_rgb(0x12, 0x12, 0x12),
-                canvas: Color32::from_rgb(0x00, 0x00, 0x00),
-                dock: Color32::from_rgb(0x12, 0x12, 0x12),
-                card: Color32::from_rgb(0x18, 0x18, 0x18),
-                card_border: Color32::from_rgb(0x2A, 0x2A, 0x2A),
-                field: Color32::from_rgb(0x24, 0x24, 0x24),
-                field_border: Color32::from_rgb(0x33, 0x33, 0x33),
-                hover: Color32::from_rgb(0x28, 0x28, 0x28),
-                pressed: Color32::from_rgb(0x33, 0x33, 0x33),
-                text: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-                text_dim: Color32::from_rgb(0xB3, 0xB3, 0xB3),
-                text_faint: Color32::from_rgb(0x90, 0x90, 0x90),
-                icon: Color32::from_rgb(0xE6, 0xE6, 0xE6),
-                accent: Color32::from_rgb(0xF9, 0x73, 0x16),
-                accent_soft: Color32::from_rgba_unmultiplied(0xF9, 0x73, 0x16, 41),
-                accent_border: Color32::from_rgb(0xF9, 0x73, 0x16),
-                accent_text: Color32::from_rgb(0xFB, 0x92, 0x3C),
-                separator: Color32::from_rgb(0x2A, 0x2A, 0x2A),
-                shadow: Color32::from_black_alpha(150),
-                primary_bg: Color32::from_rgb(0xF9, 0x73, 0x16),
-                primary_text: Color32::BLACK,
-                danger: Color32::from_rgb(0xEF, 0x44, 0x44),
-                warning: Color32::from_rgb(0xF5, 0x9E, 0x0B),
-                radius_sm: 6.0,
-                radius: 8.0,
-                radius_lg: 12.0,
-                bevel: false,
-                pro: false,
-                // Studio Dark uses the compact overlapping square foreground/background
-                // chips rather than the large stacked circles (#3494).
-                tab_strip: Color32::TRANSPARENT,
-                row_selected: Color32::TRANSPARENT,
-                histogram_bg: Color32::from_rgb(0x12, 0x12, 0x12),
-                histogram_level: 225,
-                caption_close: Color32::from_rgb(196, 43, 28),
-                caption_close_text: Color32::WHITE,
-                scrim: Color32::from_black_alpha(110),
-            },
-            // Studio Light: Crisp neutral light + high-contrast PWDS Strike Orange.
+            // Keep the Pro tab strips and Studio geometry, with one matte dark palette for both renderers.
+            Palette::Pro | Palette::ProMedium | Palette::Studio => {
+                let studio = kind == Palette::Studio;
+                let orange = Color32::from_rgb(0xF9, 0x73, 0x16);
+                Tokens {
+                    dark: true,
+                    chrome: Color32::from_gray(0x12),
+                    canvas: Color32::BLACK,
+                    dock: Color32::from_gray(0x18),
+                    card: Color32::from_gray(0x18),
+                    card_border: Color32::from_gray(0x2A),
+                    field: Color32::from_gray(0x24),
+                    field_border: Color32::from_gray(0x33),
+                    hover: Color32::from_gray(0x28),
+                    pressed: Color32::from_gray(0x33),
+                    text: Color32::WHITE,
+                    text_dim: Color32::from_gray(0xB3),
+                    text_faint: Color32::from_gray(0x9A),
+                    icon: Color32::from_gray(0xE6),
+                    accent: orange,
+                    accent_soft: Color32::from_rgba_unmultiplied(0xF9, 0x73, 0x16, 41),
+                    accent_border: orange,
+                    accent_text: Color32::from_rgb(0xFB, 0x92, 0x3C),
+                    separator: Color32::from_gray(0x2A),
+                    shadow: Color32::from_black_alpha(if studio { 150 } else { 170 }),
+                    primary_bg: orange,
+                    primary_text: Color32::BLACK,
+                    danger: Color32::from_rgb(0xEF, 0x44, 0x44),
+                    warning: Color32::from_rgb(0xF5, 0x9E, 0x0B),
+                    radius_sm: if studio { 6.0 } else { 3.0 },
+                    radius: if studio { 8.0 } else { 4.0 },
+                    radius_lg: if studio { 12.0 } else { 6.0 },
+                    bevel: false,
+                    pro: !studio,
+                    tab_strip: if kind == Palette::Pro { Color32::BLACK } else { Color32::from_gray(0x12) },
+                    row_selected: Color32::from_gray(0x33),
+                    histogram_bg: Color32::from_gray(0x12),
+                    histogram_level: 225,
+                    caption_close: Color32::from_rgb(196, 43, 28),
+                    caption_close_text: Color32::WHITE,
+                    scrim: Color32::from_black_alpha(if studio { 110 } else { 120 }),
+                }
+            }
             Palette::StudioLight => Tokens {
                 dark: kind.is_dark(),
                 chrome: Color32::from_rgb(0xF7, 0xF7, 0xF7),
@@ -1313,15 +1246,41 @@ fn rgba_a(r: u8, g: u8, b: u8, a: u8) -> craft::theme::Rgba {
     craft::theme::Rgba::rgb(r, g, b).with_alpha(a)
 }
 
-fn apply_strike_orange_dark_accents(pins: &mut craft::theme::Pins) {
+/// The shell paints its background through the gutters between docked panels.
+fn apply_dark_palette(def: &mut ThemeDef, kind: Palette) {
     use ColorToken as T;
-    let orange = rgba(0xF9, 0x73, 0x16);
-    let orange_hover = rgba(0xFB, 0x92, 0x3C);
+    let t = Tokens::for_palette(kind);
+    def.seeds.neutral = t.card.into();
+    let pins = &mut def.pins.dark;
+    let orange = t.accent.into();
+    let orange_hover = t.accent_text.into();
     let orange_pressed = rgba(0xEA, 0x58, 0x0C);
-    let orange_soft = rgba_a(0xF9, 0x73, 0x16, 0x29);
-    let orange_selected_hover = rgba_a(0xF9, 0x73, 0x16, 0x3D);
-    let orange_text_sel = rgba_a(0xF9, 0x73, 0x16, 0x4D);
     let pairs = [
+        (T::SurfaceBackground, t.dock.into()),
+        (T::SurfaceCanvas, t.canvas.into()),
+        (T::SurfaceCanvasPattern, t.field.into()),
+        (T::SurfacePage, t.chrome.into()),
+        (T::SurfaceChrome, t.chrome.into()),
+        (T::SurfaceLane, t.dock.into()),
+        (T::SurfaceTitle, t.chrome.into()),
+        (T::SurfacePanel, t.card.into()),
+        (T::SurfaceRaised, t.field.into()),
+        (T::SurfaceSunken, t.field.into()),
+        (T::SurfaceControl, t.field.into()),
+        (T::SurfacePrimaryDisabled, t.pressed.into()),
+        (T::StateHover, t.hover.into()),
+        (T::StatePressed, t.pressed.into()),
+        (T::LineBorder, t.card_border.into()),
+        (T::LineDivider, t.separator.into()),
+        (T::LineControlEdge, t.field_border.into()),
+        (T::LineButtonEdge, rgba(0x4A, 0x4A, 0x4A)),
+        (T::LineGrip, rgba(0x4A, 0x4A, 0x4A)),
+        (T::LineKnobEdge, t.chrome.into()),
+        (T::TextNormal, t.text.into()),
+        (T::TextMuted, t.text_dim.into()),
+        (T::TextFaint, t.text_faint.into()),
+        (T::TextDisabled, rgba(0x72, 0x72, 0x72)),
+        (T::DataScope, t.histogram_bg.into()),
         (T::SurfacePrimary, orange),
         (T::SurfacePrimaryHover, orange_hover),
         (T::SurfacePrimaryPressed, orange_pressed),
@@ -1332,7 +1291,7 @@ fn apply_strike_orange_dark_accents(pins: &mut craft::theme::Pins) {
         (T::AccentFill, orange),
         (T::AccentFillHover, orange_hover),
         (T::AccentFillPressed, orange_pressed),
-        (T::AccentSoft, orange_soft),
+        (T::AccentSoft, t.pressed.into()),
         (T::AccentBorder, orange),
         (T::AccentText, orange_hover),
         (T::AccentOnSoft, rgba(0xFF, 0xFF, 0xFF)),
@@ -1340,9 +1299,9 @@ fn apply_strike_orange_dark_accents(pins: &mut craft::theme::Pins) {
         (T::TextOnAccentFill, rgba(0x00, 0x00, 0x00)),
         (T::TextOnStatus, rgba(0x00, 0x00, 0x00)),
         (T::TextOnSelected, rgba(0xFF, 0xFF, 0xFF)),
-        (T::StateSelected, orange_soft),
-        (T::StateSelectedHover, orange_selected_hover),
-        (T::StateTextSelection, orange_text_sel),
+        (T::StateSelected, t.row_selected.into()),
+        (T::StateSelectedHover, t.hover.into()),
+        (T::StateTextSelection, rgba_a(0xF9, 0x73, 0x16, 0x4D)),
         (T::StateTextSelectionInk, rgba(0xFF, 0xFF, 0xFF)),
         (T::LineFocus, orange),
         (T::LineFocusWeak, rgba_a(0xF9, 0x73, 0x16, 0x80)),
@@ -1351,14 +1310,14 @@ fn apply_strike_orange_dark_accents(pins: &mut craft::theme::Pins) {
         (T::OverlayLine, orange),
         (T::OverlayHandleStroke, orange),
         (T::StatusBadText, rgba(0xF8, 0x71, 0x71)),
-        (T::StatusBadSolid, rgba(0xEF, 0x44, 0x44)),
+        (T::StatusBadSolid, t.danger.into()),
         (T::StatusWarnText, rgba(0xFB, 0xBF, 0x24)),
-        (T::StatusWarnSolid, rgba(0xF5, 0x9E, 0x0B)),
+        (T::StatusWarnSolid, t.warning.into()),
         (T::StatusGoodText, rgba(0x4A, 0xDE, 0x80)),
         (T::StatusGoodSolid, rgba(0x22, 0xC5, 0x5E)),
         (T::StatusInfoText, orange_hover),
         (T::StatusInfoSolid, orange),
-        (T::CaptionCloseHover, rgba(0xC4, 0x2B, 0x1C)),
+        (T::CaptionCloseHover, t.caption_close.into()),
         (T::CaptionCloseText, rgba(0xFF, 0xFF, 0xFF)),
     ];
     pins.refs.clear();
@@ -1398,8 +1357,8 @@ fn apply_strike_orange_light_accents(pins: &mut craft::theme::Pins, accent_text:
         (T::StateSelectedHover, orange_selected_hover),
         (T::StateTextSelection, orange_text_sel),
         (T::StateTextSelectionInk, rgba(0x14, 0x14, 0x14)),
-        (T::LineFocus, orange),
-        (T::LineFocusWeak, rgba_a(0xEA, 0x58, 0x0C, 0x80)),
+        (T::LineFocus, primary),
+        (T::LineFocusWeak, primary.with_alpha(0x80)),
         (T::OverlayStroke, orange),
         (T::OverlayCursor, rgba(0xFF, 0xFF, 0xFF)),
         (T::OverlayLine, orange),
@@ -1427,93 +1386,13 @@ fn build_photostrike_theme(id: &str) -> Option<ThemeDef> {
     def.seeds.status.warn = rgba(0xF5, 0x9E, 0x0B);
     def.seeds.status.good = rgba(0x22, 0xC5, 0x5E);
     match id {
-        "craft.artcraft" => {
-            // Default Dark: Spotify Matte Neutral Charcoal + PWDS Strike Orange.
-            def.seeds.neutral = rgba(0x18, 0x18, 0x18);
-            let dark = &mut def.pins.dark;
-            for (token, color) in [
-                (T::SurfaceBackground, rgba(0x00, 0x00, 0x00)),
-                (T::SurfaceCanvas, rgba(0x12, 0x12, 0x12)),
-                (T::SurfacePage, rgba(0x12, 0x12, 0x12)),
-                (T::SurfaceChrome, rgba(0x12, 0x12, 0x12)),
-                (T::SurfaceLane, rgba(0x12, 0x12, 0x12)),
-                (T::SurfaceTitle, rgba(0x12, 0x12, 0x12)),
-                (T::SurfacePanel, rgba(0x18, 0x18, 0x18)),
-                (T::SurfaceRaised, rgba(0x24, 0x24, 0x24)),
-                (T::SurfaceSunken, rgba(0x24, 0x24, 0x24)),
-                (T::SurfaceControl, rgba(0x24, 0x24, 0x24)),
-                (T::StateHover, rgba(0x28, 0x28, 0x28)),
-                (T::StatePressed, rgba(0x33, 0x33, 0x33)),
-                (T::LineBorder, rgba(0x2A, 0x2A, 0x2A)),
-                (T::LineDivider, rgba(0x2A, 0x2A, 0x2A)),
-                (T::LineControlEdge, rgba(0x33, 0x33, 0x33)),
-                (T::LineGrip, rgba(0x4A, 0x4A, 0x4A)),
-                (T::LineKnobEdge, rgba(0x12, 0x12, 0x12)),
-                (T::TextNormal, rgba(0xFF, 0xFF, 0xFF)),
-                (T::TextMuted, rgba(0xB3, 0xB3, 0xB3)),
-                (T::TextFaint, rgba(0x90, 0x90, 0x90)),
-                (T::TextDisabled, rgba(0x72, 0x72, 0x72)),
-                (T::DataScope, rgba(0x12, 0x12, 0x12)),
-            ] {
-                dark.colors.insert(token, color);
+        "craft.artcraft" | "craft.pro" => {
+            if id == "craft.artcraft" {
+                apply_dark_palette(&mut def, Palette::ProMedium);
+                def.high_contrast.dark.colors.insert(T::SurfaceRaised, rgba(0x24, 0x24, 0x24));
+            } else {
+                apply_dark_palette(&mut def, Palette::Pro);
             }
-            apply_strike_orange_dark_accents(dark);
-            def.high_contrast.dark.colors.insert(T::SurfaceRaised, rgba(0x24, 0x24, 0x24));
-
-            let light = &mut def.pins.light;
-            for (token, color) in [
-                (T::SurfaceBackground, rgba(0xE6, 0xE6, 0xE6)),
-                (T::SurfaceCanvas, rgba(0xD0, 0xD0, 0xD0)),
-                (T::SurfacePage, rgba(0xF5, 0xF5, 0xF5)),
-                (T::SurfaceChrome, rgba(0xF5, 0xF5, 0xF5)),
-                (T::SurfacePanel, rgba(0xF5, 0xF5, 0xF5)),
-                (T::SurfaceRaised, rgba(0xFF, 0xFF, 0xFF)),
-                (T::SurfaceSunken, rgba(0xFF, 0xFF, 0xFF)),
-                (T::StateHover, rgba(0xE8, 0xE8, 0xE8)),
-                (T::StatePressed, rgba(0xDA, 0xDA, 0xDA)),
-                (T::LineBorder, rgba(0xD4, 0xD4, 0xD4)),
-                (T::LineDivider, rgba(0xD4, 0xD4, 0xD4)),
-                (T::LineControlEdge, rgba(0xBD, 0xBD, 0xBD)),
-                (T::LineKnobEdge, rgba(0x28, 0x28, 0x28)),
-                (T::TextNormal, rgba(0x14, 0x14, 0x14)),
-                (T::TextMuted, rgba(0x3D, 0x3D, 0x3D)),
-                (T::TextFaint, rgba(0x59, 0x59, 0x59)),
-            ] {
-                light.colors.insert(token, color);
-            }
-            apply_strike_orange_light_accents(light, rgba(0x9A, 0x34, 0x12), rgba(0xC2, 0x41, 0x0C));
-        }
-        "craft.pro" => {
-            // Pro Dark: Deepest Spotify Obsidian (#000000 canvas/void, #141414 panels) + PWDS Strike Orange.
-            def.seeds.neutral = rgba(0x14, 0x14, 0x14);
-            let dark = &mut def.pins.dark;
-            for (token, color) in [
-                (T::SurfaceBackground, rgba(0x00, 0x00, 0x00)),
-                (T::SurfaceCanvas, rgba(0x00, 0x00, 0x00)),
-                (T::SurfacePage, rgba(0x12, 0x12, 0x12)),
-                (T::SurfaceChrome, rgba(0x0E, 0x0E, 0x0E)),
-                (T::SurfaceLane, rgba(0x0E, 0x0E, 0x0E)),
-                (T::SurfaceTitle, rgba(0x0E, 0x0E, 0x0E)),
-                (T::SurfacePanel, rgba(0x14, 0x14, 0x14)),
-                (T::SurfaceRaised, rgba(0x1E, 0x1E, 0x1E)),
-                (T::SurfaceSunken, rgba(0x1E, 0x1E, 0x1E)),
-                (T::SurfaceControl, rgba(0x1E, 0x1E, 0x1E)),
-                (T::StateHover, rgba(0x24, 0x24, 0x24)),
-                (T::StatePressed, rgba(0x2E, 0x2E, 0x2E)),
-                (T::LineBorder, rgba(0x26, 0x26, 0x26)),
-                (T::LineDivider, rgba(0x26, 0x26, 0x26)),
-                (T::LineControlEdge, rgba(0x33, 0x33, 0x33)),
-                (T::LineGrip, rgba(0x45, 0x45, 0x45)),
-                (T::LineKnobEdge, rgba(0x0E, 0x0E, 0x0E)),
-                (T::TextNormal, rgba(0xFF, 0xFF, 0xFF)),
-                (T::TextMuted, rgba(0xB3, 0xB3, 0xB3)),
-                (T::TextFaint, rgba(0x8C, 0x8C, 0x8C)),
-                (T::TextDisabled, rgba(0x72, 0x72, 0x72)),
-                (T::DataScope, rgba(0x12, 0x12, 0x12)),
-            ] {
-                dark.colors.insert(token, color);
-            }
-            apply_strike_orange_dark_accents(dark);
 
             // Pro Light (default Light): Crisp Neutral Light + WCAG AA PWDS Strike Orange.
             let light = &mut def.pins.light;
@@ -1565,34 +1444,7 @@ fn build_photostrike_theme(id: &str) -> Option<ThemeDef> {
             apply_strike_orange_light_accents(light, rgba(0x7C, 0x2D, 0x12), rgba(0x9A, 0x34, 0x12));
         }
         "craft.studio" => {
-            // Studio Dark/Light: Pure Spotify Neutral Charcoal + PWDS Strike Orange (zero violet tint).
-            def.seeds.neutral = rgba(0x18, 0x18, 0x18);
-            let dark = &mut def.pins.dark;
-            for (token, color) in [
-                (T::SurfaceBackground, rgba(0x12, 0x12, 0x12)),
-                (T::SurfaceCanvas, rgba(0x00, 0x00, 0x00)),
-                (T::SurfaceCanvasPattern, rgba(0x24, 0x24, 0x24)),
-                (T::SurfacePage, rgba(0x12, 0x12, 0x12)),
-                (T::SurfaceChrome, rgba(0x12, 0x12, 0x12)),
-                (T::SurfacePanel, rgba(0x18, 0x18, 0x18)),
-                (T::SurfaceRaised, rgba(0x24, 0x24, 0x24)),
-                (T::SurfaceSunken, rgba(0x24, 0x24, 0x24)),
-                (T::SurfaceControl, rgba(0x24, 0x24, 0x24)),
-                (T::StateHover, rgba(0x28, 0x28, 0x28)),
-                (T::StatePressed, rgba(0x33, 0x33, 0x33)),
-                (T::LineBorder, rgba(0x2A, 0x2A, 0x2A)),
-                (T::LineDivider, rgba(0x2A, 0x2A, 0x2A)),
-                (T::LineControlEdge, rgba(0x33, 0x33, 0x33)),
-                (T::TextNormal, rgba(0xFF, 0xFF, 0xFF)),
-                (T::TextMuted, rgba(0xB3, 0xB3, 0xB3)),
-                (T::TextFaint, rgba(0x90, 0x90, 0x90)),
-                (T::TextDisabled, rgba(0x72, 0x72, 0x72)),
-                (T::DataScope, rgba(0x12, 0x12, 0x12)),
-            ] {
-                dark.colors.insert(token, color);
-            }
-            apply_strike_orange_dark_accents(dark);
-
+            apply_dark_palette(&mut def, Palette::Studio);
             let light = &mut def.pins.light;
             for (token, color) in [
                 (T::SurfaceBackground, rgba(0xEF, 0xEF, 0xEF)),

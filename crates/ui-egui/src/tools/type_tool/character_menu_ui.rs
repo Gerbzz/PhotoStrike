@@ -118,13 +118,7 @@ pub(crate) fn panel_rows(_app: &PhotocraftApp) -> Vec<PanelRow> {
         PanelRow::Submenu(tl!("OpenType").to_string().into(), OPENTYPE.into_iter().chain(JAPANESE.map(|(c, _)| c)).map(command).collect()),
     ];
     rows.extend(TOGGLES[..6].iter().copied().map(command));
-    rows.extend([
-        PanelRow::Separator,
-        command(C::Underline),
-        command(C::Strikethrough),
-        PanelRow::Separator,
-        command(C::ResetCharacter),
-    ]);
+    rows.extend([PanelRow::Separator, command(C::Underline), command(C::Strikethrough), PanelRow::Separator, command(C::ResetCharacter)]);
     rows
 }
 

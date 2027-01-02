@@ -220,7 +220,7 @@ fn pdn_save_requests_a_native_copy_without_overwriting_the_source() {
     st.path = Some("/pics/layers.PDN".into());
     let ctx = egui::Context::default();
     menus::invoke(&mut app, &ctx, "file.save", json!({})).unwrap();
-    assert_eq!(asked_save(&files), "/pics/layers.pcraft");
+    assert_eq!(asked_save(&files), "/pics/layers.pstrike");
     answer(&files, chose("/pics/layers.pcraft"));
     app.poll_file_dialog();
     assert_eq!(*written.borrow(), ["/pics/layers.pcraft"]);
@@ -282,12 +282,12 @@ fn cancel_options(app: &mut PhotocraftApp) {
 }
 
 #[test]
-fn layered_flat_source_save_defaults_to_psd_without_overwriting_source() {
+fn layered_flat_source_save_defaults_to_pstrike_without_overwriting_source() {
     let ctx = egui::Context::default();
     for command in ["file.save", "file.saveAs"] {
         let (mut app, files, written) = jpeg_app(Some("/pics/My image.JPEG"), true);
         menus::invoke(&mut app, &ctx, command, json!({})).unwrap();
-        assert_eq!(asked_save(&files), "/pics/My image.psd", "{command}");
+        assert_eq!(asked_save(&files), "/pics/My image.pstrike", "{command}");
         assert!(written.borrow().is_empty(), "asking where to save must not overwrite the JPEG");
         assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/pics/My image.JPEG"));
         answer(&files, chose("/pics/My image.psd"));
@@ -299,11 +299,11 @@ fn layered_flat_source_save_defaults_to_psd_without_overwriting_source() {
 }
 
 #[test]
-fn layered_filename_only_save_defaults_to_psd() {
+fn layered_filename_only_save_defaults_to_pstrike() {
     let (mut app, files, written) = jpeg_app(None, true);
     let ctx = egui::Context::default();
     menus::invoke(&mut app, &ctx, "file.saveAs", json!({})).unwrap();
-    assert_eq!(asked_save(&files), "My image.psd");
+    assert_eq!(asked_save(&files), "My image.pstrike");
     answer(&files, chose("My image.psd"));
     app.poll_file_dialog();
     assert_eq!(*written.borrow(), ["My image.psd"]);
@@ -316,6 +316,7 @@ fn save_dialog_preserves_flat_and_existing_layered_format_defaults() {
         ("/pics/My image.JPEG", false),
         ("/pics/My image.PSD", true),
         ("/pics/My image.psb", true),
+        ("/pics/My image.pstrike", true),
         ("/pics/My image.pcraft", true),
         ("/pics/My image.TIF", true),
         ("/pics/My image.tiff", true),
@@ -394,7 +395,7 @@ fn transparent_png_keeps_its_format_until_its_lone_layer_becomes_smart() {
     assert_eq!(app.session.active().unwrap().doc.layers.len(), 1);
     assert!(matches!(app.session.active().unwrap().doc.layers[0].content, photocraft_doc::LayerContent::Smart(_)));
     menus::invoke(&mut app, &ctx, "file.saveAs", json!({})).unwrap();
-    assert_eq!(asked_save(&files), "/pics/transparent.psd");
+    assert_eq!(asked_save(&files), "/pics/transparent.pstrike");
     assert!(written.borrow().is_empty());
     cancel(&files);
     app.poll_file_dialog();
@@ -1343,8 +1344,8 @@ fn an_unavailable_dialog_is_reported_and_a_cancelled_one_is_not() {
 }
 
 /// #3806: File › Save on an OpenRaster file that can't hold the document (here an adjustment
-/// layer) doesn't overwrite it: Save As opens on a PSD with a notice saying what the .ora would
-/// drop, and the PSD becomes the document's file. A plain document still saves back to its .ora.
+/// layer) doesn't overwrite it: Save As offers .pstrike with a notice saying what the .ora would
+/// drop. Choosing PSD makes that file the new document path. A plain document still saves back to its .ora.
 #[test]
 fn openraster_save_never_overwrites_what_it_cannot_hold() {
     let (mut app, files, written) = app();
@@ -1359,7 +1360,7 @@ fn openraster_save_never_overwrites_what_it_cannot_hold() {
     let notices = app.ui.notices.len();
     menus::invoke(&mut app, &ctx, "file.save", json!({})).unwrap();
     assert_eq!(written.borrow().len(), 1, "the .ora is not overwritten");
-    assert_eq!(asked_save(&files), "/pics/art.psd", "Save As offers PSD");
+    assert_eq!(asked_save(&files), "/pics/art.pstrike", "Save As offers the native format");
     assert_eq!(app.ui.notices.len(), notices + 1);
     assert!(app.ui.notices.last().unwrap().lines.iter().any(|l| l.contains("adjustment layers")), "{:?}", app.ui.notices.last().unwrap().lines);
     assert!(app.session.active().unwrap().is_dirty(), "the edits are still unsaved");
@@ -1633,7 +1634,7 @@ fn save_asks_jpeg_options_then_writes_a_flat_jpeg_over_itself() {
     app.run("layer.new.layer", json!({})).unwrap();
     menus::invoke(&mut app, &ctx, "file.save", json!({})).unwrap();
     assert!(parked(&app).is_none());
-    assert_eq!(asked_save(&files), "/pics/photo.psd");
+    assert_eq!(asked_save(&files), "/pics/photo.pstrike");
     cancel(&files);
     app.poll_file_dialog();
 }
@@ -2040,7 +2041,7 @@ fn save_types(suggested: &str) -> Vec<(String, Vec<String>)> {
 #[test]
 fn save_as_offers_only_writable_formats_including_ico() {
     // Layered formats, and PDF, are written by `photocraft-io`, not a codec.
-    let layered = ["psd", "psb", "pcraft", "ora", "pdf"];
+    let layered = ["pstrike", "psd", "psb", "pcraft", "ora", "pdf"];
     for (name, exts) in filters::SAVE_FILTERS {
         for ext in exts.iter().filter(|e| !layered.contains(e)) {
             let format = photocraft_codecs::from_extension(ext).unwrap_or_else(|| panic!("{name}: .{ext} is no known format"));
@@ -2106,7 +2107,8 @@ fn save_as_offers_only_writable_formats_including_ico() {
 #[test]
 fn psb_is_its_own_save_type() {
     let types = save_types("Untitled-1.psd");
-    let (psd, psb) = (&types[0], &types[1]);
+    assert_eq!(types[1].1, ["pstrike"]);
+    let (psd, psb) = (&types[0], &types[2]);
     // The PSD type takes a typed .psb too, so Windows doesn't add .psd after it.
     assert_eq!(psd.1, vec!["psd".to_string(), "psb".to_string()], "{psd:?}");
     assert_eq!(psb.1, vec!["psb".to_string()], "{psb:?}");
@@ -2118,13 +2120,13 @@ fn psb_is_its_own_save_type() {
 #[test]
 fn save_types_list_the_document_formats_then_the_rest_by_name() {
     let names: Vec<&str> = filters::SAVE_FILTERS.iter().map(|(name, _)| *name).collect();
-    assert_eq!(names[..3], ["PSD Document", "PSB Large Document", "PhotoCraft"]);
+    assert_eq!(names[..4], ["PhotoStrike", "PSD Document", "PSB Large Document", "PhotoCraft"]);
     let key = |name: &&str| name.to_ascii_lowercase();
-    assert!(names[3..].is_sorted_by_key(key), "{:?}", &names[3..]);
+    assert!(names[4..].is_sorted_by_key(key), "{:?}", &names[4..]);
     let names: Vec<&str> = filters::OPEN_FILTERS.iter().map(|(name, _)| *name).collect();
-    assert_eq!(names[..3], ["Photoshop", "Large Document Format", "PhotoCraft"]);
+    assert_eq!(names[..4], ["PhotoStrike", "Photoshop", "Large Document Format", "PhotoCraft"]);
     let formats = names.iter().position(|name| *name == "Brushes").expect("the app's own resources");
-    assert!(names[3..formats].is_sorted_by_key(key), "{:?}", &names[3..formats]);
+    assert!(names[4..formats].is_sorted_by_key(key), "{:?}", &names[4..formats]);
 }
 
 /// File › Open lists `.psb` as its own type, right after the layered document format, so a folder
@@ -2133,8 +2135,10 @@ fn save_types_list_the_document_formats_then_the_rest_by_name() {
 fn psb_is_its_own_open_type_after_the_layered_format() {
     let types = open_filters(PickRequest::open("document"), &[]).filters;
     let names: Vec<&str> = types.iter().map(|t| t.name.as_str()).collect();
-    assert_eq!(names[1..4], ["Photoshop", "Large Document Format", "PhotoCraft"]);
-    assert_eq!(types[2], FileFilter::new("Large Document Format", &["psb"]));
-    assert!(!types[1].extensions.iter().any(|e| e == "psb"), "{:?}", types[1]);
+    assert_eq!(names[1..5], ["PhotoStrike", "Photoshop", "Large Document Format", "PhotoCraft"]);
+    assert_eq!(types[1], FileFilter::new("PhotoStrike", &["pstrike"]));
+    assert_eq!(types[3], FileFilter::new("Large Document Format", &["psb"]));
+    assert!(!types[2].extensions.iter().any(|e| e == "psb"), "{:?}", types[2]);
+    assert!(types[0].extensions.iter().any(|e| e == "pstrike"), "All Formats lost .pstrike");
     assert!(types[0].extensions.iter().any(|e| e == "psb"), "All Formats lost .psb");
 }

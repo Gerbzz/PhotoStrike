@@ -229,7 +229,7 @@ fn pathless_import_save_uses_source_filename_without_using_a_new_document_title(
             app.run("layer.new.layer", json!({})).unwrap();
             menus::invoke(&mut app, &egui::Context::default(), "file.saveAs", json!({})).unwrap();
             let request = files.requests().pop().expect("layered JPEG save picker request");
-            assert_eq!(request.file_name.as_deref(), Some("photo.psd"), "layered JPEG must keep the editable layered format");
+            assert_eq!(request.file_name.as_deref(), Some("photo.pstrike"), "layered JPEG must keep the editable layered format");
             files.answer(Picked::Cancelled).unwrap();
             answer(&mut app);
         }
@@ -254,7 +254,7 @@ fn pathless_import_save_uses_source_filename_without_using_a_new_document_title(
     assert_eq!(app.session.active().unwrap().source_filename, None);
     menus::invoke(&mut app, &egui::Context::default(), "file.saveAs", json!({})).unwrap();
     let request = files.requests().pop().expect("save picker request");
-    assert_eq!(request.file_name.as_deref(), Some("mockup.psd"));
+    assert_eq!(request.file_name.as_deref(), Some("mockup.pstrike"));
     files.answer(Picked::Cancelled).unwrap();
     answer(&mut app);
     assert!(written.borrow().is_empty(), "cancelled picker does not write");
@@ -451,7 +451,7 @@ fn templates_open_as_new_untitled_documents() {
     menus::invoke(&mut app, &ctx, "file.save", json!({})).unwrap();
     answer(&mut app);
     let asked: Vec<_> = files.requests().into_iter().map(|r| r.file_name).collect();
-    assert_eq!(asked, [Some("Untitled-2.psd".to_string())]);
+    assert_eq!(asked, [Some("Untitled-2.pstrike".to_string())]);
     assert!(written.borrow().is_empty());
 }
 

@@ -104,9 +104,9 @@ fn save_format_dialog_reorders_both_lists_and_done_is_the_only_commit() {
 
     let bmp = h.get_by_label("BMP").rect();
     drag(&mut h, bmp.center(), egui::pos2(psd.center().x, psd.bottom() - 2.0));
-    assert_eq!(&draft(&h).enabled[..2], ["bmp", "psd"], "even the lower half of a row inserts before it");
-    let bmp_at_top = h.get_by_label("BMP").rect();
-    drag(&mut h, bmp_at_top.center(), right.center());
+    assert_eq!(&draft(&h).enabled[..3], ["pstrike", "bmp", "psd"], "even the lower half of a row inserts before it");
+    let moved_bmp = h.get_by_label("BMP").rect();
+    drag(&mut h, moved_bmp.center(), right.center());
     assert_eq!(draft(&h).disabled, ["bmp"], "an empty disabled list accepts the first row");
     let gif = h.get_by_label("GIF").rect();
     let disabled_bmp = h.get_by_role_and_label(Role::List, disabled).get_by_label("BMP").rect();

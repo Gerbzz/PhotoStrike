@@ -5,19 +5,25 @@ use serde_json::{Value, json};
 
 use crate::PhotocraftApp;
 
-pub const DISCORD: &str = "https://github.com/Gerbzz/PhotoStrike/discussions";
 pub const ARTCRAFT_WEBSITE: &str = "https://prowebdevsolutions.com";
 pub const APP_PAGE: &str = "https://gerbzz.github.io/PhotoStrike/";
-pub const TUTORIALS: &str = "https://github.com/Gerbzz/PhotoStrike/blob/main/docs/user/index.md";
+pub const TUTORIALS: &str = "https://github.com/Gerbzz/PhotoStrike/blob/main/docs/first-edit.md";
 pub const GITHUB: &str = "https://github.com/Gerbzz/PhotoStrike";
 pub const ISSUES: &str = "https://github.com/Gerbzz/PhotoStrike/issues";
+pub const REPORT_ISSUE: &str = "https://github.com/Gerbzz/PhotoStrike/issues/new";
 /// The user guide page about painting on a Smart Object (`docs/user/guides/paint-on-a-smart-object.md`), which the
 /// Classic gradient's Smart Object alert opens with Learn More (#12584).
 pub const SMART_OBJECT_HELP: &str = "https://github.com/Gerbzz/PhotoStrike/blob/main/docs/user/guides/paint-on-a-smart-object.md";
 
 /// Help-menu link commands: (id, url). Labels live in `menus::UI_COMMANDS`.
-pub const COMMANDS: &[(&str, &str)] =
-    &[("help.discord", DISCORD), ("help.website", APP_PAGE), ("help.artcraftWebsite", ARTCRAFT_WEBSITE), ("help.github", GITHUB), ("help.reportIssue", ISSUES)];
+pub const COMMANDS: &[(&str, &str)] = &[
+    ("help.userGuide", TUTORIALS),
+    ("help.website", APP_PAGE),
+    ("help.artcraftWebsite", ARTCRAFT_WEBSITE),
+    ("help.github", GITHUB),
+    ("help.discord", ISSUES),
+    ("help.reportIssue", REPORT_ISSUE),
+];
 
 pub fn url_for(id: &str) -> Option<&'static str> {
     static URLS: std::sync::OnceLock<std::collections::HashMap<&'static str, &'static str>> = std::sync::OnceLock::new();
@@ -59,7 +65,7 @@ mod tests {
 
     #[test]
     fn links_open_through_the_platform_service() {
-        // Issue #14: links (Help menu, Discord button, start-page links) must open in the browser.
+        // Issue #14: links from Help, About and Home must open in the browser.
         // They route through the `open_url` service rather than the unreliable `ctx.open_url`.
         use std::sync::{Arc, Mutex};
         let opened: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
@@ -78,8 +84,18 @@ mod tests {
             crate::menus::invoke(&mut app, &ctx, id, json!({})).unwrap();
             assert_eq!(opened.lock().unwrap().last().map(String::as_str), Some(*url), "{id}");
         }
-        // The direct open() helper (Discord button / start-page links) also uses it.
-        open(&mut app, &ctx, DISCORD);
-        assert_eq!(opened.lock().unwrap().last().map(String::as_str), Some(DISCORD));
+        assert_eq!(opened.lock().unwrap().len(), COMMANDS.len());
+        assert_eq!(url_for("help.userGuide"), Some(TUTORIALS));
+        assert_eq!(url_for("help.discord"), Some(ISSUES));
+        assert_eq!(url_for("help.reportIssue"), Some(REPORT_ISSUE));
+        open(&mut app, &ctx, ISSUES);
+        assert_eq!(opened.lock().unwrap().last().map(String::as_str), Some(ISSUES));
+
+        // F1 works from Home, before opening a document, and launches just one guide.
+        opened.lock().unwrap().clear();
+        let mut h = crate::shortcut_dispatch::tests::app_harness(app);
+        h.key_press(egui::Key::F1);
+        h.run_steps(4);
+        assert_eq!(opened.lock().unwrap().as_slice(), [TUTORIALS]);
     }
 }

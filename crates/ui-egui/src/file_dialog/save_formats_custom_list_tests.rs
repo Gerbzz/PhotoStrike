@@ -167,7 +167,7 @@ fn file_save_of_an_openraster_file_that_cannot_hold_the_document_keeps_every_typ
     app.session.active_mut().unwrap().path = Some("/a/pic.ora".into());
     let default = ask(&mut app, &files, "file.save");
     assert_eq!(default.0.len(), SAVE_FILTERS.len());
-    assert_eq!(default.1, "pic.psd");
+    assert_eq!(default.1, "pic.pstrike");
     customize(&mut app, &["psd", "psb"]);
     assert_eq!(ask(&mut app, &files, "file.save"), default, "the custom list doesn't apply to File › Save");
 }

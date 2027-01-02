@@ -218,8 +218,8 @@ fn pen_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, open: &mut Ba
         // W and H (#12907): 0 px with no shape, the live size while drawing (read-only), or the
         // selected unlocked shape layer's editable width and height.
         let (w, h) = pen_shape_size(app, tool);
-        let drawing = (tool == Tool::FreeformPen && app.canvas_tools.vector.freeform.draft.is_open())
-            || app.ui.pen.as_ref().is_some_and(|p| !p.draft.knots.is_empty());
+        let drawing =
+            (tool == Tool::FreeformPen && app.canvas_tools.vector.freeform.draft.is_open()) || app.ui.pen.as_ref().is_some_and(|p| !p.draft.knots.is_empty());
         let editable_shape = (!drawing)
             .then(|| crate::shape_options::selected_shape_bounds(&app.session))
             .flatten()
@@ -259,14 +259,13 @@ fn pen_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, open: &mut Ba
             .inner
             .flatten()
             .filter(|v| *v >= 1.0);
-        if let Some((layer_id, bounds, _)) = editable_shape {
-            if (new_w.is_some() || new_h.is_some())
-                && let Some(params) = crate::panels::layer_props_ui::transform_params(layer_id, bounds, new_w, new_h, false, 1e-4)
-                && let Err(e) = app.run("edit.transform", params)
-            {
-                app.ui.status = e;
-                app.ui.status_error = true;
-            }
+        if let Some((layer_id, bounds, _)) = editable_shape
+            && (new_w.is_some() || new_h.is_some())
+            && let Some(params) = crate::panels::layer_props_ui::transform_params(layer_id, bounds, new_w, new_h, false, 1e-4)
+            && let Err(e) = app.run("edit.transform", params)
+        {
+            app.ui.status = e;
+            app.ui.status_error = true;
         }
     }
     // Align Edges, enabled in Shape mode only (greyed in Path mode).

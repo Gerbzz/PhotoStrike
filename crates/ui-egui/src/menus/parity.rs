@@ -18,6 +18,8 @@ use crate::menus::is_live;
 pub const HEADLESS: &[(&str, &str, &str, &str)] = &[
     ("type.convertTextShape", "no", "window", "Type menu convert slot; engine convert ids stay for automation"),
     ("edit.transform.toggleWarpGuides", "no", "window", "switches the guide lines the open Warp grid draws"),
+    ("help.systemInfo", "no", "window", "shows system and display details in a dialog"),
+    ("help.about", "no", "window", "opens the About PhotoStrike dialog"),
 ];
 
 /// Why a non-engine id needs a desktop window, when the desktop serves it as a panel, a workspace
@@ -42,6 +44,9 @@ pub fn headless_of<'a>(id: &str, in_engine: bool, marks: &[(&'a str, &'a str, &'
     }
     if let Some(m) = marks.iter().find(|m| m.0 == id) {
         return (m.1, Some(m.2), m.3);
+    }
+    if crate::links::url_for(id).is_some() {
+        return ("no", Some("os"), "opens a link in the system browser");
     }
     match desktop_window(id) {
         Some(why) => ("no", Some("window"), why),
@@ -97,7 +102,7 @@ impl HeadlessCounts {
 }
 
 /// Minimum number of live catalog items. Raise it when parity grows; never lower it.
-pub const FLOOR: usize = 663;
+pub const FLOOR: usize = 719;
 
 /// One top-level menu's coverage.
 #[derive(Clone, Debug, serde::Serialize)]
@@ -146,8 +151,10 @@ impl Parity {
             h.partial,
             h.unknown
         ));
-        s.push_str("Live counts the desktop app's own panels, workspaces, tools and view handlers. Headless counts only the engine registry that `photocraft-cli` and the MCP server load: an item is `yes` when its id is an engine command. The rest are listed under [Not headless](#not-headless), with the hand mark from `HEADLESS` in `crates/ui-egui/src/menus/parity.rs`, `no` (`window`) for a desktop panel, workspace or tool, or `unknown`.\n");
-        s.push_str("\n## Not yet implemented\n");
+        s.push_str("Live counts distinct catalog commands with desktop or engine handlers. Some commands need an open document or a selection. Headless counts commands in the engine registry loaded by `photocraft-cli` and the MCP server. [Not headless](#not-headless) lists the remaining desktop commands and identifies those that need a window or an OS service.\n");
+        if self.live < self.total {
+            s.push_str("\n## Not yet implemented\n");
+        }
         for m in self.menus.iter().filter(|m| !m.missing.is_empty()) {
             s.push_str(&format!("\n### {} ({})\n\n", m.menu, m.missing.len()));
             for item in &m.missing {
@@ -209,13 +216,14 @@ mod tests {
     #[test]
     fn parity_does_not_regress() {
         let p = compute();
-        assert!(p.total > 500, "catalog shrank: {}", p.total);
-        // These two controls left the menu to match the reference (#18526). Keep
-        // counting their live commands against the historical floor.
-        let off_menu =
-            crate::view_cmds::OVERLAY_COMMANDS_WITHOUT_MENU_ROWS.iter().filter(|(id, _)| is_live(id) && !CATALOG.iter().any(|entry| entry.3 == *id)).count();
-        let live = p.live + off_menu;
-        assert!(live >= FLOOR, "menu parity regressed: {live} live < floor {FLOOR}");
+        assert_eq!(p.menus.iter().map(|menu| menu.menu.as_str()).collect::<Vec<_>>(), crate::menus::TOP_MENUS);
+        assert!(p.live >= FLOOR, "menu parity regressed: {} live < floor {FLOOR}", p.live);
+        let missing: Vec<_> = p.menus.iter().flat_map(|menu| &menu.missing).collect();
+        assert_eq!(p.live, p.total, "unhandled menu items: {missing:?}");
+        for &(id, _) in crate::view_cmds::OVERLAY_COMMANDS_WITHOUT_MENU_ROWS {
+            assert!(is_live(id), "missing overlay command {id}");
+            assert!(!CATALOG.iter().any(|entry| entry.3 == id), "{id} belongs off the menu");
+        }
     }
 
     #[test]
@@ -236,6 +244,9 @@ mod tests {
         // A panel toggle is live in the desktop app and never headless.
         let window = p.menus.iter().find(|m| m.menu == "Window").map(|m| m.not_headless.len()).unwrap_or(0);
         assert!(window > 0, "Window panels read as not headless");
+        for &(id, _) in crate::links::COMMANDS {
+            assert_eq!(headless_of(id, false, HEADLESS).1, Some("os"), "browser link {id}");
+        }
         assert!(p.to_markdown().contains(&format!("{} yes,", h.yes)));
     }
 

@@ -434,7 +434,7 @@ enum ServerOptionError {
     BridgeWhenClosed,
     /// `mcp` without a bridge keeps to the roots it is given, so it needs both (AGENTS.md rule 18).
     #[error(
-        "`mcp` needs folders to keep to: give both --automation-read-root DIR and --automation-write-root DIR, or --bridge PORT for a running `photocraft --control PORT`, which keeps agents to its own folders (docs/mcp.md)"
+        "To start `mcp`, give both --automation-read-root DIR and --automation-write-root DIR, or use --bridge PORT to connect to PhotoStrike running with `--control PORT`. The bridge uses the app's folder permissions (docs/mcp.md)"
     )]
     McpNeedsRoots,
     /// `mcp --headless` keeps to the roots it is given, so it needs both (AGENTS.md rule 18).

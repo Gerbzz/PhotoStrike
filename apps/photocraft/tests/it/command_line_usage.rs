@@ -1,4 +1,4 @@
-//! `photocraft --help` and unknown options must not open the window (#6431): before the fix,
+//! `photostrike --help` and unknown options must not open the window (#6431): before the fix,
 //! any argument the loop didn't know was taken as a file, so `--help` or a typo such as
 //! `--safegpu` launched the GUI and logged "Couldn't open --help".
 //!
@@ -69,7 +69,7 @@ fn help_prints_usage_and_exits_0() {
     for flag in ["--help", "-h"] {
         let Run { status, stdout, stderr } = run_photocraft(&[flag]);
         assert_eq!(status.code(), Some(0), "{flag} must exit 0, stderr: {stderr}");
-        assert!(stdout.contains("Usage: photocraft"), "{flag} stdout: {stdout}");
+        assert!(stdout.contains("Usage: photostrike"), "{flag} stdout: {stdout}");
         for option in ["--safe-gpu", "--new-instance", "--control <PORT>", "--version", "`--`", "PHOTOCRAFT_AUTOMATION_READ_ROOT", "PHOTOCRAFT_NEW_INSTANCE"] {
             assert!(stdout.contains(option), "{flag} usage must list {option}: {stdout}");
         }
@@ -81,7 +81,7 @@ fn help_prints_usage_and_exits_0() {
 fn help_wins_over_later_arguments() {
     let Run { status, stdout, .. } = run_photocraft(&["--help", "picture.psd", "--safegpu"]);
     assert_eq!(status.code(), Some(0));
-    assert!(stdout.contains("Usage: photocraft"), "stdout: {stdout}");
+    assert!(stdout.contains("Usage: photostrike"), "stdout: {stdout}");
 }
 
 #[test]
@@ -91,7 +91,7 @@ fn version_prints_the_long_version() {
     // The binary records its checkout's commit at startup (#5247); the build script hands the
     // same value to this test.
     photocraft_engine::build_info::set_checkout(option_env!("PHOTOCRAFT_CHECKOUT_SHA"));
-    assert_eq!(stdout, format!("photocraft {}\n", photocraft_engine::build_info::long_version()));
+    assert_eq!(stdout, format!("photostrike {}\n", photocraft_engine::build_info::long_version()));
 }
 
 #[test]

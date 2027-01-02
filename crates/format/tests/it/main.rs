@@ -1,4 +1,4 @@
-//! The crate's integration tests, linked into one test binary.
+//! Format integration tests that can share a scratch store.
 
 mod analysis;
 mod autosave;
@@ -13,6 +13,5 @@ mod frame_stroke;
 mod grain_layer;
 mod layer_labels;
 mod roundtrip;
-mod scratch_retry;
 mod smart_contents;
 mod triangle_live;

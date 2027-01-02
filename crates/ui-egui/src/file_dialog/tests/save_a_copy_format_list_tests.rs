@@ -8,6 +8,13 @@ fn formats(files: &ScriptedFiles) -> Vec<String> {
     last_request(files).filters.into_iter().map(|f| f.extensions[0].clone()).collect()
 }
 
+// Save As defaults to the native document. Save a Copy puts its suggested PSD first.
+fn copy_order(mut save_as: Vec<String>) -> Vec<String> {
+    assert_eq!(save_as[..2], ["pstrike", "psd"]);
+    save_as.swap(0, 1);
+    save_as
+}
+
 #[test]
 fn rgb8_save_copy_omits_only_the_three_other_depth_formats() {
     let (mut app, files, _) = app();
@@ -17,7 +24,7 @@ fn rgb8_save_copy_omits_only_the_three_other_depth_formats() {
     app.run("channel.new", json!({"name": "Alpha"})).unwrap();
     app.run("channel.newSpot", json!({"name": "Spot"})).unwrap();
     menus::invoke(&mut app, &ctx, "file.saveAs", json!({})).unwrap();
-    let mut expected = formats(&files);
+    let mut expected = copy_order(formats(&files));
     expected.retain(|ext| !matches!(ext.as_str(), "cin" | "exr" | "hdr"));
     cancel(&files);
     app.poll_file_dialog();
@@ -40,7 +47,7 @@ fn rgb32_save_copy_offers_float_formats_and_defaults_to_psd() {
 
     menus::invoke(&mut app, &ctx, "file.saveACopy", json!({})).unwrap();
     assert_eq!(asked_save(&files), "Sample.psd");
-    assert_eq!(formats(&files), ["psd", "psb", "pcraft", "fits", "pnm", "exr", "hdr", "tif"]);
+    assert_eq!(formats(&files), ["psd", "pstrike", "psb", "pcraft", "fits", "pnm", "exr", "hdr", "tif"]);
 }
 
 #[test]
@@ -49,7 +56,7 @@ fn cmyk8_save_copy_offers_ink_preserving_formats() {
     let ctx = app.ctx().clone();
     new_document(&mut app, "cmyk", 8);
     menus::invoke(&mut app, &ctx, "file.saveACopy", json!({})).unwrap();
-    assert_eq!(formats(&files), ["psd", "psb", "pcraft", "jpg", "pdf", "tif"]);
+    assert_eq!(formats(&files), ["psd", "pstrike", "psb", "pcraft", "jpg", "pdf", "tif"]);
 }
 
 #[test]
@@ -59,7 +66,7 @@ fn other_modes_and_depths_keep_the_save_as_format_list() {
     for (mode, depth) in [("rgb", 16), ("cmyk", 16), ("gray", 8), ("lab", 8)] {
         new_document(&mut app, mode, depth);
         menus::invoke(&mut app, &ctx, "file.saveAs", json!({})).unwrap();
-        let expected = formats(&files);
+        let expected = copy_order(formats(&files));
         cancel(&files);
         app.poll_file_dialog();
 

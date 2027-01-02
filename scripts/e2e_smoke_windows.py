@@ -4,7 +4,7 @@ Pure Python stdlib (no Pillow or third-party dependencies required).
 Drives the real native `photostrike.exe` over its localhost JSON-lines control
 protocol (`--safe-gpu --control <port>`) and verifies `photocraft-cli.exe`:
 
-1. Clean Windows launch + Home screen render + zero dead menu stubs.
+1. Clean Windows launch, Home, menu structure, panel switching and System Info.
 2. Native `.pstrike` authoring round-trip (Brush stroke, Type layer,
    Brightness/Contrast adjustment layer with Layer Mask, Save -> Close -> Reopen
    -> pixel & layer parity check).
@@ -124,16 +124,17 @@ def jpeg_valid(data: bytes) -> bool:
     return len(data) > 64 and data[:3] == b"\xff\xd8\xff" and data[-2:] == b"\xff\xd9"
 
 
-def audit_dark_screenshot_pixels(png_bytes: bytes, label: str, require_orange: bool = False) -> dict:
-    """Verify dark chrome pixels are neutral Spotify matte charcoal (zero blue/navy/purple tint)."""
+def audit_dark_screenshot_pixels(png_bytes: bytes, label: str, *, home: bool = False) -> dict:
+    """Verify neutral chrome, exact matte surfaces, and the orange action color."""
     w, h, rgb = decode_png_rgb(png_bytes)
     assert w >= 760 and h >= 480, f"{label}: window too small ({w}x{h})"
 
-    # Sample chrome bands: top menu/options bar (y in 4..62), left tool rail (x in 4..34),
-    # right panel headers/surfaces (x in w-240..w-6, y in 66..h-30), and bottom status bar.
+    # Keep artwork out of the accent count. Only Home's action column and the
+    # workspace's tool rail should be able to satisfy this check.
+    accent_width = w // 6 if home else 36
+    orange_pixels = base = rail = panel = field = 0
     dark_chrome_total = 0
     dark_chrome_tinted = 0
-    orange_pixels = 0
     distinct_colors: set[tuple[int, int, int]] = set()
 
     for y in range(0, h, 2):
@@ -143,28 +144,47 @@ def audit_dark_screenshot_pixels(png_bytes: bytes, label: str, require_orange: b
             r, g, b = rgb[off], rgb[off + 1], rgb[off + 2]
             if len(distinct_colors) < 512:
                 distinct_colors.add((r >> 2, g >> 2, b >> 2))
-            if r >= 200 and 75 <= g <= 175 and b <= 75 and (r - b) >= 130:
-                orange_pixels += 1
-            in_top = 4 <= y <= 60
+            in_top = 4 <= y <= 60 and x >= 38  # exclude the app icon
             in_bottom = h - 22 <= y <= h - 4
             in_left_rail = 4 <= x <= 32 and 70 <= y <= h - 40
-            if in_top or in_bottom or in_left_rail:
-                # Inspect dark background pixels (luminance 10..60)
-                if 10 <= max(r, g, b) <= 60:
-                    dark_chrome_total += 1
-                    # Blue/navy/purple tint detector: blue noticeably exceeds red or green
-                    if (b - r) > 4 or (b - g) > 4:
-                        dark_chrome_tinted += 1
+            # Stay clear of the color spectrum and layer thumbnails.
+            in_right_panel = not home and w - 240 <= x < w - 6 and h // 2 <= y < h - 30
+            if x < accent_width and 70 <= y <= h - 40 and (r, g, b) == (0xF9, 0x73, 0x16):
+                orange_pixels += 1
+            if r == g == b:
+                base += in_top and r == 0x12
+                field += in_top and r == 0x24
+                rail += in_left_rail and r == 0x18
+                panel += in_right_panel and r == 0x18
+            if (in_top or in_bottom or in_left_rail or in_right_panel) and 10 <= max(r, g, b) <= 60:
+                dark_chrome_total += 1
+                if not r == g == b:
+                    # The orange tool outline and yellow CPU status text have antialiased
+                    # edges. Reject even a one-channel shift in a solid 2×2 surface.
+                    pixel = rgb[off:off + 3]
+                    below = off + 3 * w
+                    solid = rgb[off:off + 6] == rgb[below:below + 6] == pixel * 2
+                    warm_edge = (in_left_rail or in_bottom) and r >= g >= b and not solid
+                    dark_chrome_tinted += not warm_edge
 
     assert len(distinct_colors) >= 16, f"{label}: screenshot looks blank ({len(distinct_colors)} colors)"
     tint_ratio = (dark_chrome_tinted / dark_chrome_total) if dark_chrome_total else 0.0
     assert dark_chrome_total > 100, f"{label}: expected dark chrome pixels, got {dark_chrome_total}"
-    assert tint_ratio < 0.02, (
-        f"{label}: detected blue/navy/purple dark tint on {dark_chrome_tinted}/{dark_chrome_total} "
+    assert dark_chrome_tinted == 0, (
+        f"{label}: detected non-neutral dark tint on {dark_chrome_tinted}/{dark_chrome_total} "
         f"({tint_ratio:.1%}) dark chrome pixels"
     )
-    if require_orange:
-        assert orange_pixels > 0, f"{label}: expected PWDS Strike Orange (#F97316) accent pixels"
+    assert base > 1000, f"{label}: missing #121212 chrome"
+    assert orange_pixels >= 10, f"{label}: missing PWDS Strike Orange (#F97316) controls"
+    if not home:
+        assert rail > 200 and panel > 1000, f"{label}: missing #181818 rail or panel"
+        assert field > 100, f"{label}: missing #242424 option fields"
+        # With the sample fitted at either viewport, this band lies between the
+        # document tab and the picture. Check every pixel, including any grid dots.
+        black = bytes(3 * (w // 2 - w // 5))
+        for y in range(h // 6, h // 5):
+            start = 3 * (y * w + w // 5)
+            assert rgb[start:start + len(black)] == black, f"{label}: expected solid #000000 pasteboard at row {y}"
     return {
         "size": [w, h],
         "dark_chrome_samples": dark_chrome_total,
@@ -312,16 +332,76 @@ class ControlClient:
         return base64.b64decode(shot["base64"], validate=True)
 
 
-def collect_menu_ids(node, out: set[str]):
-    if isinstance(node, dict):
-        cid = node.get("id")
-        if isinstance(cid, str):
-            out.add(cid)
-        for v in node.values():
-            collect_menu_ids(v, out)
-    elif isinstance(node, list):
-        for item in node:
-            collect_menu_ids(item, out)
+def menu_rows(app: ControlClient) -> dict[str, dict]:
+    rows = app.call("ui.menu.list")
+    assert isinstance(rows, list) and rows, "expected a populated menu bar"
+    titles = list(dict.fromkeys(row["path"][0] for row in rows if row["path"]))
+    assert titles == ["File", "Edit", "Image", "Layer", "Type", "Select", "Filter", "View", "Window", "Help"], titles
+    by_id = {row["id"]: row for row in rows if row["id"] not in ("", "---")}
+    leaked = FORBIDDEN_DEAD_MENUS.intersection(by_id)
+    assert not leaked, f"dead menu stubs still present: {sorted(leaked)}"
+    assert by_id["edit.preferences.interface"]["path"] == ["Edit", "Preferences"]
+    assert by_id["help.userGuide"]["path"] == ["Help"] and by_id["help.userGuide"]["shortcut"] == "F1"
+    assert by_id["help.discord"]["label"] == "Issue Tracker"
+    return by_id
+
+
+def exercise_panel_toggles(app: ControlClient) -> int:
+    """Open and close every available panel from the Window menu in the disposable profile."""
+    panels = [
+        command for command, row in menu_rows(app).items()
+        if command.startswith("window.panel.") and row["path"] == ["Window"] and row["enabled"]
+    ]
+    assert len(panels) >= 33, f"expected the full Window panel list, got {panels}"
+    for command in panels:
+        # Showing a tab may have changed which sibling was active.
+        before = menu_rows(app)[command]["checked"]
+        assert isinstance(before, bool), command
+        for expected in (not before, before):
+            app.call("ui.menu.invoke", {"id": command})
+            # Floating panels may take another frame to register.
+            deadline = time.monotonic() + 3
+            while time.monotonic() < deadline:
+                if menu_rows(app)[command]["checked"] == expected:
+                    break
+                time.sleep(0.1)
+            else:
+                raise AssertionError(f"{command} never reached checked={expected}")
+    return len(panels)
+
+
+def exercise_workspace(app: ControlClient) -> dict:
+    """Exercise the Window menu and verify the real workspace and check marks agree."""
+    state = app.call("ui.inspect")
+    assert state["themeDark"] and state["optionsBar"]["enabled"]
+    groups = {
+        "color": ("color", "swatches", "gradients", "patterns"),
+        "properties": ("properties", "adjustments"),
+        "layers": ("layers", "channels", "paths"),
+    }
+    for group, tabs in groups.items():
+        assert state["dockTabs"][group] == 0
+        for index in [*range(1, len(tabs)), 0]:
+            command = f"window.panel.{tabs[index]}"
+            app.call("ui.menu.invoke", {"id": command})
+            assert app.call("ui.inspect")["dockTabs"][group] == index, command
+            rows = menu_rows(app)
+            assert rows[command]["path"] == ["Window"] and rows[command]["checked"], command
+
+    for command in ("window.panel.options", "window.panel.tools", "view.rulers"):
+        before = menu_rows(app)[command]["checked"]
+        assert isinstance(before, bool), command
+        for expected in (not before, before):
+            app.call("ui.menu.invoke", {"id": command})
+            assert menu_rows(app)[command]["checked"] == expected, command
+            if command == "window.panel.options":
+                assert app.call("ui.inspect")["optionsBar"]["enabled"] == expected
+
+    opened = app.call("ui.menu.invoke", {"id": "help.systemInfo", "wait": False})
+    assert opened["info"]["version"] and opened["dialog"] == app.call("ui.inspect")["dialogs"][-1]["id"]
+    app.call("ui.dialog.cancel", {"dialog": opened["dialog"]})
+    assert not app.call("ui.inspect")["dialogs"], "System Info did not close"
+    return {"panel_tabs": sum(map(len, groups.values())), "toggles": 3, "system_info": True}
 
 
 def run_smoke(gui_exe: Path, cli_exe: Path, capture_dir: Path | None, refresh_docs_assets: bool) -> dict:
@@ -382,22 +462,19 @@ def run_smoke(gui_exe: Path, cli_exe: Path, capture_dir: Path | None, refresh_do
             assert isinstance(state, dict) and "window" in state, f"unexpected ui.inspect: {state}"
 
             # Check menu tree contains ZERO forbidden dead stubs
-            menus = app.call("ui.menu.list")
-            menu_ids: set[str] = set()
-            collect_menu_ids(menus, menu_ids)
-            leaked = FORBIDDEN_DEAD_MENUS & menu_ids
-            assert not leaked, f"dead menu stubs still present: {sorted(leaked)}"
+            results["checks"]["menu_commands"] = len(menu_rows(app))
             results["checks"]["dead_menus_removed"] = True
 
             # Home screen dark screenshot + Spotify neutral dark audit
             home_dark_png = app.screenshot(0.6)
-            home_audit = audit_dark_screenshot_pixels(home_dark_png, "home-dark", require_orange=True)
+            home_audit = audit_dark_screenshot_pixels(home_dark_png, "home-dark", home=True)
             results["checks"]["home_dark"] = home_audit
             if capture_dir is not None:
                 (capture_dir / "photostrike-home-dark.png").write_bytes(home_dark_png)
 
             # 2. Native .pstrike authoring round-trip
             app.exec("file.new", {"width": 640, "height": 480, "background": "white"})
+            results["checks"]["workspace"] = exercise_workspace(app)
             app.exec("paint.stroke", {
                 "points": [[120, 240], [520, 240]],
                 "size": 36,
@@ -439,7 +516,7 @@ def run_smoke(gui_exe: Path, cli_exe: Path, capture_dir: Path | None, refresh_do
             app.call("app.open", {"path": str(sample_dst)})
             app.call("ui.set", {"tool": "brush", "fit": True})
             ws_dark_png = app.screenshot(0.6, require_clean_status=True)
-            ws_dark_audit = audit_dark_screenshot_pixels(ws_dark_png, "workspace-dark", require_orange=True)
+            ws_dark_audit = audit_dark_screenshot_pixels(ws_dark_png, "workspace-dark")
             results["checks"]["workspace_dark"] = ws_dark_audit
             if capture_dir is not None:
                 (capture_dir / "photostrike-workspace-dark.png").write_bytes(ws_dark_png)
@@ -471,15 +548,15 @@ def run_smoke(gui_exe: Path, cli_exe: Path, capture_dir: Path | None, refresh_do
 
             # Undo / Redo check
             layers_with_two_types = len(app.exec("document.inspect", {})["layers"])
-            app.exec("edit.undo", {})
+            app.call("ui.menu.invoke", {"id": "edit.undo"})
             assert len(app.exec("document.inspect", {})["layers"]) == layers_with_two_types - 1, "edit.undo failed"
-            app.exec("edit.redo", {})
+            app.call("ui.menu.invoke", {"id": "edit.redo"})
             assert len(app.exec("document.inspect", {})["layers"]) == layers_with_two_types, "edit.redo failed"
             results["checks"]["undo_redo"] = True
 
             # Capture clean Layers dark screenshot before saving temp paths to the status bar
             layers_dark_png = app.screenshot(0.5, require_clean_status=True)
-            audit_dark_screenshot_pixels(layers_dark_png, "layers-dark", require_orange=True)
+            audit_dark_screenshot_pixels(layers_dark_png, "layers-dark")
             if capture_dir is not None:
                 (capture_dir / "photostrike-layers-dark.png").write_bytes(layers_dark_png)
 
@@ -488,7 +565,7 @@ def run_smoke(gui_exe: Path, cli_exe: Path, capture_dir: Path | None, refresh_do
             app.exec("layer.layerMask.revealAll", {})
             app.call("ui.set", {"maskTarget": True})
             adj_dark_png = app.screenshot(0.6, require_clean_status=True)
-            audit_dark_screenshot_pixels(adj_dark_png, "adjustments-dark", require_orange=True)
+            audit_dark_screenshot_pixels(adj_dark_png, "adjustments-dark")
             if capture_dir is not None:
                 (capture_dir / "photostrike-adjustments-dark.png").write_bytes(adj_dark_png)
 
@@ -505,6 +582,20 @@ def run_smoke(gui_exe: Path, cli_exe: Path, capture_dir: Path | None, refresh_do
             results["checks"]["workspace_light"] = light_audit
             if capture_dir is not None:
                 (capture_dir / "photostrike-workspace-light.png").write_bytes(ws_light_png)
+
+            # Switch back to Dark + test 1280x720 responsive viewport
+            app.exec("prefs.set", {
+                "values": {
+                    "interface.appearanceMode": "dark",
+                    "interface.darkTheme": "craft.artcraft",
+                }
+            })
+            app.call("ui.resize", {"width": 1280, "height": 720})
+            app.call("ui.set", {"fit": True})
+            small_png = app.screenshot(0.5, require_clean_status=True)
+            results["checks"]["responsive_1280x720"] = audit_dark_screenshot_pixels(small_png, "responsive-1280x720")
+            if capture_dir is not None:
+                (capture_dir / "photostrike-compact-dark.png").write_bytes(small_png)
 
             # Save coastal-study.pstrike and export flat PNG & JPEG
             coastal_pstrike = work / "coastal-study.pstrike"
@@ -525,16 +616,10 @@ def run_smoke(gui_exe: Path, cli_exe: Path, capture_dir: Path | None, refresh_do
                 "jpg_bytes": len(jpg_data),
             }
 
-            # Switch back to Dark + test 1280x720 responsive viewport
-            app.exec("prefs.set", {
-                "values": {
-                    "interface.appearanceMode": "dark",
-                    "interface.darkTheme": "craft.artcraft",
-                }
-            })
-            app.call("ui.resize", {"width": 1280, "height": 720})
-            small_png = app.screenshot(0.5)
-            results["checks"]["responsive_1280x720"] = audit_dark_screenshot_pixels(small_png, "responsive-1280x720")
+            # Opening every panel changes the arrangement. Preserve the default layout
+            # in the reference screenshots by exercising these commands last.
+            app.call("ui.resize", {"width": 1440, "height": 900})
+            results["checks"]["panel_roundtrips"] = exercise_panel_toggles(app)
 
             # Clean quit checked on context exit
             app.call("app.quit")

@@ -90,10 +90,12 @@ pub const SHELL_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = &[
     ("window.nextDocument", "Next Document", &[], Some("Ctrl+Tab")),
     ("window.previousDocument", "Previous Document", &[], Some("Ctrl+Shift+Tab")),
     ("edit.search", "Search…", &["Edit"], Some("Cmd+F")),
-    ("help.discord", "PWDS Community…", &["Help"], None),
+    ("help.userGuide", "PhotoStrike Help", &["Help"], Some("F1")),
     ("help.website", "PhotoStrike Website", &["Help"], None),
     ("help.artcraftWebsite", "PWDS Website", &["Help"], None),
     ("help.github", "PhotoStrike on GitHub", &["Help"], None),
+    // Keep the original command id for saved menu sets and shortcuts.
+    ("help.discord", "Issue Tracker", &["Help"], None),
     ("help.reportIssue", "Report an Issue…", &["Help"], None),
     ("help.checkForUpdates", "Check for Updates…", &["Help"], None),
     ("help.systemInfo", "System Info…", &["Help"], None),

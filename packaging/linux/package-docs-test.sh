@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix="photocraft-package-docs-") as temporary
 
     binary = "#!/usr/bin/env bash\nprintf 'PhotoCraft packaging fixture\\n'\n"
     target = fixture / "target"
-    for name in ("photocraft", "photocraft-cli"):
+    for name in ("photostrike", "photocraft-cli"):
         path = target / "release" / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(binary)
@@ -115,7 +115,8 @@ import sys
 args = sys.argv[1:]
 for index, arg in enumerate(args[:-1]):
     if arg == "-p":
-        path = Path("target/release") / args[index + 1]
+        package = args[index + 1]
+        path = Path("target/release") / ("photostrike" if package == "photocraft" else package)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("#!/usr/bin/env bash\\nprintf 'PhotoCraft packaging fixture\\\\n'\\n")
         path.chmod(0o755)
@@ -131,6 +132,7 @@ for index, arg in enumerate(args[:-1]):
             # Redirect only the sandbox output root, preserving the manifest's commands.
             command = command.replace("/app/", shlex.quote(str(app)) + "/")
             run(["bash", "-euo", "pipefail", "-c", command], directory, env)
+        assert (app / "bin/photocraft").read_text() == binary, f"missing or changed desktop binary in {suffix}"
         cli = app / "bin/photocraft-cli"
         assert cli.is_file() and os.access(cli, os.X_OK), f"missing executable CLI in {suffix}"
         assert cli.read_text() == binary, f"changed CLI bytes in {suffix}"
@@ -138,17 +140,17 @@ for index, arg in enumerate(args[:-1]):
         print(f"PASS: Flatpak {suffix} build commands install the CLI and both protocol documents")
 
     # Nightly mode (PHOTOCRAFT_BUILD_CHANNEL=nightly-v1) must namespace AppImage desktop/icon IDs
-    # to ai.storyteller.photocraft.nightly-v1 (matching LaunchIdentity::NightlyV1) and route launches
+    # to ai.storyteller.photocraft.nightly-v1 and route launches
     # through the --launch-profile nightly-v1 bootstrap while preserving protocol documents.
     nightly_dist = temp / "dist-nightly"
     arg_dump_binary = (
         "#!/usr/bin/env bash\n"
         "printf '%s\\n' \"$@\"\n"
     )
-    for name in ("photocraft", "photocraft-cli"):
+    for name in ("photostrike", "photocraft-cli"):
         path = target / "release" / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(arg_dump_binary if name == "photocraft" else binary)
+        path.write_text(arg_dump_binary if name == "photostrike" else binary)
         path.chmod(0o755)
     nightly_env = {
         **env,
@@ -160,7 +162,7 @@ for index, arg in enumerate(args[:-1]):
     nightly_appdir = target / "linux-package/PhotoCraft.AppDir"
     assert (nightly_appdir / "ai.storyteller.photocraft.nightly-v1.desktop").is_file()
     assert not (nightly_appdir / "ai.storyteller.photocraft.desktop").exists()
-    assert "StartupWMClass=ai.storyteller.photocraft.nightly-v1\n" in (nightly_appdir / "ai.storyteller.photocraft.nightly-v1.desktop").read_text()
+    assert "StartupWMClass=com.pwds.photostrike.nightly-v1\n" in (nightly_appdir / "ai.storyteller.photocraft.nightly-v1.desktop").read_text()
     launch_out = subprocess.run(
         [str(nightly_appdir / "AppRun"), "sample.psd"],
         env={**nightly_env, "HOME": str(temp), "XDG_DATA_HOME": str(temp / "xdg-data"), "PHOTOCRAFT_NO_DESKTOP_INTEGRATION": "1"},
@@ -179,7 +181,7 @@ for index, arg in enumerate(args[:-1]):
     entry = desktop.read_text().splitlines()
     assert "Exec=photocraft-nightly %F" in entry, entry
     assert "TryExec=photocraft-nightly" in entry, entry
-    assert "StartupWMClass=ai.storyteller.photocraft.nightly-v1" in entry, entry
+    assert "StartupWMClass=com.pwds.photostrike.nightly-v1" in entry, entry
     assert not (native / "share/applications/ai.storyteller.photocraft.desktop").exists()
     assert (native / "bin/photocraft-nightly").is_file()
     print("PASS: Nightly native package desktop launches the isolated nightly executable")

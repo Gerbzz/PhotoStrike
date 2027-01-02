@@ -47,9 +47,8 @@ pub(super) fn rows() -> Vec<Param> {
     let of = |kind: &str, param: &str, label: &'static str, row: ParamKind| Param::new(format!("{kind}.{param}"), label, row).visible_when(SHOWN_TYPE, kind);
     let icc = |kind: &str| of(kind, "iccProfile", tl!("Include ICC Profile"), ParamKind::bool(true));
     let quality = |kind: &str| of(kind, "quality", tl!("Quality"), ParamKind::range(0.0, 12.0, 8.0, SliderScale::Linear)).decimals(1);
-    let depth = |kind: &str, param: &str| {
-        of(kind, param, tl!("Depth"), ParamKind::radio(opts(&[("24", tl!("24bit")), ("32", tl!("32bit"))]), Some("24".to_owned())))
-    };
+    let depth =
+        |kind: &str, param: &str| of(kind, param, tl!("Depth"), ParamKind::radio(opts(&[("24", tl!("24bit")), ("32", tl!("32bit"))]), Some("24".to_owned())));
     let compression = opts(&[("none", tl!("None")), ("lzw", tl!("LZW")), ("zip", tl!("ZIP"))]);
     vec![
         Param::new(CHECKBOX, tl!("Export Options"), ParamKind::bool(false)),

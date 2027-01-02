@@ -20,13 +20,8 @@ type H = Harness<'static, Box<PhotocraftApp>>;
 const FLAGS: [&str; 5] = ["showMore", "showColors", "showQuickMask", "showScreenMode", "showAddImages"];
 
 /// The five tooltips, as the issues measured them, in the row's order.
-const TIPS: [&str; 5] = [
-    "Toggle showing extra tools in the last toolbar slot",
-    "Show Foreground/Background Colors",
-    "Show Quick Mask Mode",
-    "Show Screen Mode",
-    "Place Image…",
-];
+const TIPS: [&str; 5] =
+    ["Toggle showing extra tools in the last toolbar slot", "Show Foreground/Background Colors", "Show Quick Mask Mode", "Show Screen Mode", "Place Image…"];
 
 fn app() -> Box<PhotocraftApp> {
     PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())

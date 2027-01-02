@@ -144,7 +144,7 @@ fn adopted_save_replaces_byte_source_name_before_later_detachment() {
     let ctx = app.ctx().clone();
     menus::invoke(&mut app, &ctx, "file.saveAs", json!({})).unwrap();
     let request = files.requests().pop().expect("Save As picker request");
-    assert_eq!(request.file_name.as_deref(), Some("B.psd"), "a detached document with a dotted name defaults to PSD");
+    assert_eq!(request.file_name.as_deref(), Some("B.pstrike"), "a detached document with a dotted name defaults to the native format");
     files.answer(craft::host::Picked::Cancelled).unwrap();
     app.poll_file_dialog();
 }
@@ -465,10 +465,10 @@ fn save_as_tiff_is_a_copy_when_the_tiff_cant_keep_the_layers() {
 }
 
 /// The Save dialog suggests the document's own TIFF only while that TIFF can keep its layers; a
-/// layered RGB document converted to Lab is offered a PSD instead.
+/// layered RGB document converted to Lab is offered a native PhotoStrike document.
 #[test]
 fn save_dialog_suggests_the_tiff_only_while_it_keeps_the_layers() {
-    for (lab, suggested) in [(false, "art.tif"), (true, "art.psd")] {
+    for (lab, suggested) in [(false, "art.tif"), (true, "art.pstrike")] {
         let files = std::sync::Arc::new(craft::host::ScriptedFiles::new());
         let mut app = app_over(Some(files.clone()));
         let ctx = app.ctx().clone();

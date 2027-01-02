@@ -769,21 +769,21 @@ impl PhotocraftMcp {
             && live.confined()
         {
             format!(
-                "`{name}` needs the PhotoCraft desktop app, and this MCP session is running headless: the open window keeps \
+                "`{name}` needs the PhotoStrike desktop app, and this MCP session is running headless. The open window keeps \
                  agents to folders outside this session's automation roots. Save any headless work you want to keep before \
                  restarting. Choose agent folders inside the roots (Preferences › AI Integrations), or give roots that hold \
                  them, then restart this MCP session."
             )
         } else if matches!(&*self.backend, Backend::Live(_)) {
             format!(
-                "`{name}` needs the PhotoCraft desktop app, and this MCP session is running headless. \
+                "`{name}` needs the PhotoStrike desktop app, and this MCP session is running headless. \
                  Save any headless work you want to keep before restarting. \
-                 Open PhotoCraft with agent connections allowed, then restart this MCP session."
+                 Open PhotoStrike with agent connections allowed, then restart this MCP session."
             )
         } else {
             format!(
-                "`{name}` drives the live GUI and needs bridge mode: start the app with \
-                 `photocraft --control <port> --control-token-file <path>`, then run \
+                "`{name}` drives the live GUI and needs bridge mode. Start PhotoStrike with \
+                 `--control <port> --control-token-file <path>`, then run \
                  `photocraft-cli mcp --bridge 127.0.0.1:<port> --control-token-file <path>`"
             )
         };
@@ -1338,7 +1338,7 @@ impl PhotocraftMcp {
                 failed += 1;
                 results.push(json!({
                     "ok": false,
-                    "error": "PhotoCraft restarted (or the session changed) during the batch; this step and the ones after it did not run",
+                    "error": "PhotoStrike restarted or the session changed during the batch. This step and the ones after it did not run.",
                     "code": crate::AutomationErrorCode::InternalError,
                 }));
                 break;

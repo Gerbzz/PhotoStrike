@@ -128,9 +128,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          cargo test --locked -p photocraft-ui-egui --lib photostrike_themes_hold_spotify_neutral_dark_strike_orange_and_wcag_aa
-          if ($LASTEXITCODE -ne 0) { throw "theme contrast test failed with exit code $LASTEXITCODE" }
-          cargo test --locked -p photocraft --lib
+          cargo test --locked -p photocraft-ui-egui --lib -- theme::tests:: theme::pasteboard_per_theme_tests:: dropdown_focus_colour_tests:: parity::tests:: spell_skip_prompt_tests:: links::tests::
+          if ($LASTEXITCODE -ne 0) { throw "workspace UI tests failed with exit code $LASTEXITCODE" }
+          cargo test --locked -p photocraft --bin photostrike
           if ($LASTEXITCODE -ne 0) { throw "photocraft unit tests failed with exit code $LASTEXITCODE" }
           cargo test --locked -p photocraft-cli --lib
           if ($LASTEXITCODE -ne 0) { throw "photocraft-cli unit tests failed with exit code $LASTEXITCODE" }

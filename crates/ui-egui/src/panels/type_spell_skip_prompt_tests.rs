@@ -103,6 +103,39 @@ fn skip_all_passes_later_layers_of_its_kind_and_still_asks_for_the_other_kind() 
 }
 
 #[test]
+fn remember_only_confirmed_skips_by_reason_until_warnings_are_reset() {
+    let mut h = harness(&[("Ghost", "Frist", true, false), ("Ghost 2", "Secnd", true, false), ("Lock", "Thrid", false, true)]);
+    open(&mut h);
+    click(&mut h, "Don't show again");
+    click(&mut h, "Skip");
+    assert_eq!(asked(&h), Some(("Lock".into(), Pass::Locked)));
+    click(&mut h, "Don't show again");
+    click(&mut h, "Cancel");
+
+    open(&mut h);
+    assert_eq!(asked(&h), Some(("Lock".into(), Pass::Locked)), "Cancel must not silence locked-layer warnings");
+    click(&mut h, "Don't show again");
+    click(&mut h, "Skip All");
+    assert_eq!(crate::dialogs::alerts::prompt_tag::<SpellAsk>(h.state()), Some(&SpellAsk::Complete));
+    click(&mut h, "OK");
+    open(&mut h);
+    assert_eq!(crate::dialogs::alerts::prompt_tag::<SpellAsk>(h.state()), Some(&SpellAsk::Complete));
+    click(&mut h, "OK");
+
+    let reset = h.state_mut().run(photocraft_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
+    assert_eq!(reset["reset"], 2);
+    open(&mut h);
+    assert_eq!(asked(&h), Some(("Ghost".into(), Pass::Hidden)));
+    assert_eq!(h.state().framework.dialogs.get::<StandardPrompt>().unwrap().json_fields().unwrap()["skip"], true);
+    click(&mut h, "Don't show again");
+    click(&mut h, "Skip All");
+    assert_eq!(asked(&h), Some(("Lock".into(), Pass::Locked)));
+    click(&mut h, "Cancel");
+    open(&mut h);
+    assert_eq!(asked(&h), Some(("Ghost".into(), Pass::Hidden)), "unchecked Skip All applies only to one check");
+}
+
+#[test]
 fn cancel_ends_the_check_at_once_and_keeps_the_changes() {
     let mut h = harness(&[("Low", "Teh cat", false, false), ("Lock", "Lockd", false, true), ("High", "Secnd dog", false, false)]);
     open(&mut h);

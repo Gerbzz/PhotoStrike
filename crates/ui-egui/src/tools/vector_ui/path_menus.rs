@@ -62,12 +62,7 @@ const DISTRIBUTE_COMMANDS: [&str; 6] = [
 
 const SPACING_COMMANDS: [&str; 2] = ["layer.distribute.horizontally", "layer.distribute.vertically"];
 
-const ARRANGE_COMMANDS: [&str; 4] = [
-    "layer.arrange.bringToFront",
-    "layer.arrange.bringForward",
-    "layer.arrange.sendBackward",
-    "layer.arrange.sendToBack",
-];
+const ARRANGE_COMMANDS: [&str; 4] = ["layer.arrange.bringToFront", "layer.arrange.bringForward", "layer.arrange.sendBackward", "layer.arrange.sendToBack"];
 
 /// A label from a translated string.
 fn label(text: &str) -> Label {
@@ -174,11 +169,7 @@ fn run_align_action(app: &mut PhotocraftApp, action: PathAlignAction) -> Result<
     if items.is_empty() {
         return Ok(());
     }
-    let canvas_bounds = app
-        .session
-        .active()
-        .map(|st| [0.0, 0.0, f64::from(st.doc.size.width), f64::from(st.doc.size.height)])
-        .unwrap_or([0.0, 0.0, 0.0, 0.0]);
+    let canvas_bounds = app.session.active().map(|st| [0.0, 0.0, f64::from(st.doc.size.width), f64::from(st.doc.size.height)]).unwrap_or([0.0, 0.0, 0.0, 0.0]);
     let deltas = compute_component_deltas(&items, action, app.ui.path_align_to == 1, canvas_bounds);
     for ((range, _), [dx, dy]) in items.into_iter().zip(deltas) {
         if dx.abs() < 1e-6 && dy.abs() < 1e-6 {
@@ -204,18 +195,11 @@ fn run_align_action(app: &mut PhotocraftApp, action: PathAlignAction) -> Result<
 }
 
 /// Computes `[dx, dy]` per selected component for `action`.
-fn compute_component_deltas(
-    items: &[(std::ops::Range<usize>, [f64; 4])],
-    action: PathAlignAction,
-    to_canvas: bool,
-    canvas: [f64; 4],
-) -> Vec<[f64; 2]> {
+fn compute_component_deltas(items: &[(std::ops::Range<usize>, [f64; 4])], action: PathAlignAction, to_canvas: bool, canvas: [f64; 4]) -> Vec<[f64; 2]> {
     let mut deltas = vec![[0.0, 0.0]; items.len()];
-    let target = if to_canvas {
-        canvas
-    } else {
-        items.iter().fold(items[0].1, |acc, (_, b)| [acc[0].min(b[0]), acc[1].min(b[1]), acc[2].max(b[2]), acc[3].max(b[3])])
-    };
+    let Some((_, first)) = items.first() else { return deltas };
+    let target =
+        if to_canvas { canvas } else { items.iter().fold(*first, |acc, (_, b)| [acc[0].min(b[0]), acc[1].min(b[1]), acc[2].max(b[2]), acc[3].max(b[3])]) };
     match action {
         PathAlignAction::Align(idx) => {
             for (d, (_, b)) in deltas.iter_mut().zip(items) {
@@ -242,7 +226,7 @@ fn compute_component_deltas(
             let mut order: Vec<usize> = (0..items.len()).collect();
             order.sort_by(|&a, &b| key(items[a].1).total_cmp(&key(items[b].1)));
             let first = key(items[order[0]].1);
-            let last = key(items[*order.last().unwrap()].1);
+            let last = key(items[order[order.len() - 1]].1);
             let step = (last - first) / (order.len() - 1) as f64;
             for (rank, &i) in order.iter().enumerate() {
                 let want = first + step * rank as f64;
@@ -255,23 +239,18 @@ fn compute_component_deltas(
             }
         }
         PathAlignAction::Spacing(idx) if items.len() >= 3 => {
-            let horizontal = idx == 0;
-            let (lo, hi): (fn([f64; 4]) -> f64, fn([f64; 4]) -> f64) =
-                if horizontal { (|b| b[0], |b| b[2]) } else { (|b| b[1], |b| b[3]) };
+            let axis = usize::from(idx != 0);
+            let lo = |i: usize| items[i].1[axis];
+            let hi = |i: usize| items[i].1[axis + 2];
             let mut order: Vec<usize> = (0..items.len()).collect();
-            order.sort_by(|&a, &b| lo(items[a].1).total_cmp(&lo(items[b].1)));
-            let total_span = hi(items[*order.last().unwrap()].1) - lo(items[order[0]].1);
-            let sizes: f64 = order.iter().map(|&i| hi(items[i].1) - lo(items[i].1)).sum();
+            order.sort_by(|&a, &b| lo(a).total_cmp(&lo(b)));
+            let mut cursor = lo(order[0]);
+            let total_span = hi(order[order.len() - 1]) - cursor;
+            let sizes: f64 = order.iter().map(|&i| hi(i) - lo(i)).sum();
             let gap = (total_span - sizes) / (order.len() - 1) as f64;
-            let mut cursor = lo(items[order[0]].1);
-            for &i in &order {
-                let shift = cursor - lo(items[i].1);
-                if horizontal {
-                    deltas[i][0] = shift;
-                } else {
-                    deltas[i][1] = shift;
-                }
-                cursor += (hi(items[i].1) - lo(items[i].1)) + gap;
+            for i in order {
+                deltas[i][axis] = cursor - lo(i);
+                cursor += (hi(i) - lo(i)) + gap;
             }
         }
         _ => {}
@@ -327,20 +306,16 @@ fn arrange_heads(components: &[std::ops::Range<usize>], heads: &[usize], explici
     }
     // Without an explicit component selection (e.g. Pen tools), bring the backmost shape forward/front
     // or send the frontmost shape backward/back so every arrangement entry performs a real reorder.
-    if action <= 1 {
-        vec![components[0].start]
-    } else {
-        vec![components[components.len() - 1].start]
-    }
+    if action <= 1 { vec![components[0].start] } else { vec![components[components.len() - 1].start] }
 }
 
 fn arrange_action_enabled(app: &PhotocraftApp, action: usize) -> bool {
-    if let Some((r, path, heads, explicit)) = target_components(app) {
-        if matches!(r, crate::direct_select::PathRef::Work | crate::direct_select::PathRef::Saved(_)) {
-            let components = path.components();
-            let chosen = arrange_heads(&components, &heads, explicit, action);
-            return reorder_components(&components, &chosen, action).is_some();
-        }
+    if let Some((r, path, heads, explicit)) = target_components(app)
+        && matches!(r, crate::direct_select::PathRef::Work | crate::direct_select::PathRef::Saved(_))
+    {
+        let components = path.components();
+        let chosen = arrange_heads(&components, &heads, explicit, action);
+        return reorder_components(&components, &chosen, action).is_some();
     }
     crate::menus::is_enabled(app, ARRANGE_COMMANDS[action])
 }
@@ -465,11 +440,8 @@ pub(super) fn path_alignment_menu(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// The Path arrangement button of the Shape and Pen tools: reorders selected path components
 /// (or the active layer stack when no path components are selected).
 pub(super) fn path_arrangement_menu(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
-    let entries: Vec<Entry<usize>> = PATH_ARRANGE_ENTRIES
-        .iter()
-        .enumerate()
-        .map(|(i, name)| Entry::new(i, label(tl!(name))).enabled(arrange_action_enabled(app, i)))
-        .collect();
+    let entries: Vec<Entry<usize>> =
+        PATH_ARRANGE_ENTRIES.iter().enumerate().map(|(i, name)| Entry::new(i, label(tl!(name))).enabled(arrange_action_enabled(app, i))).collect();
     let button =
         IconButton::new(IconId::new("layers")).label(label(tl!("Path arrangement"))).popup(PopupKind::Menu).popup_mark(PopupMark::Menu).show(ui).response;
     if let Some(action) = Menu::new(label(tl!("Path arrangement"))).opened_by(&button, Trigger::Click).pick(ui, &entries).picked
@@ -477,5 +449,26 @@ pub(super) fn path_arrangement_menu(app: &mut PhotocraftApp, ui: &mut egui::Ui) 
     {
         app.ui.status = e;
         app.ui.status_error = true;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{PathAlignAction, compute_component_deltas};
+
+    #[test]
+    fn unequal_path_components_distribute_by_edge_or_by_gap_in_either_axis() {
+        // Middle, first, last in stacking order. Moving one axis must leave the other alone.
+        let items = [(0..1, [20., 30., 25., 40.]), (1..2, [0., 0., 10., 4.]), (2..3, [50., 64., 70., 70.])];
+        for (action, shift) in [
+            (PathAlignAction::Distribute(0), [5., 0.]),
+            (PathAlignAction::Distribute(5), [0., -3.]),
+            (PathAlignAction::Spacing(0), [7.5, 0.]),
+            (PathAlignAction::Spacing(1), [0., -1.]),
+        ] {
+            assert_eq!(compute_component_deltas(&items, action, false, [0.; 4]), [shift, [0.; 2], [0.; 2]]);
+            assert_eq!(compute_component_deltas(&items[..2], action, false, [0.; 4]), [[0.; 2]; 2]);
+            assert!(compute_component_deltas(&[], action, false, [0.; 4]).is_empty());
+        }
     }
 }

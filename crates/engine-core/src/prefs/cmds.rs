@@ -41,6 +41,8 @@ pub const WARNING_DIALOG_KEYS: &[&str] = &[
     "findReplaceHidden",
     "findReplaceLocked",
     "findReplaceEnd",
+    "edit.checkSpelling.hidden",
+    "edit.checkSpelling.locked",
     "symmetry.unsupportedTool",
     "toolPresets.new.brushPreset",
     "image.mode.grayscale.discard",

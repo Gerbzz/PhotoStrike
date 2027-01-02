@@ -1,6 +1,5 @@
 //! Photoshop menu structure (standard public command names) used to present the full, familiar
-//! menu tree, in order, with separators ("---"). Items whose id matches an engine or UI command are
-//! live; others render disabled until implemented. Generated from the recorded menu structure.
+//! menu tree, in order, with separators ("---"). Every command must resolve in the engine or shell.
 
 /// (menu path, label or "---", default shortcut, command id)
 pub static CATALOG: &[(&[&str], &str, Option<&str>, &str)] = &[
@@ -872,6 +871,16 @@ pub static CATALOG: &[(&[&str], &str, Option<&str>, &str)] = &[
     (&["Window"], "Options", None, "window.panel.options"),
     (&["Window"], "Tools", None, "window.panel.tools"),
     (&["Window"], "Contextual Task Bar", None, "window.panel.contextualTaskBar"),
+    (&["Help"], "PhotoStrike Help", Some("F1"), "help.userGuide"),
+    (&["Help"], "---", None, "---"),
+    (&["Help"], "PhotoStrike Website", None, "help.website"),
+    (&["Help"], "PWDS Website", None, "help.artcraftWebsite"),
+    (&["Help"], "PhotoStrike on GitHub", None, "help.github"),
+    (&["Help"], "Issue Tracker", None, "help.discord"),
+    (&["Help"], "Report an Issue…", None, "help.reportIssue"),
+    // The shell inserts the separator before System Info after resolving the update service.
+    (&["Help"], "System Info…", None, "help.systemInfo"),
+    (&["Help"], "About PhotoStrike", None, "help.about"),
 ];
 
 /// The layout icons of the first ten Window › Arrange entries, by command id: each draws the panes its entry lays out

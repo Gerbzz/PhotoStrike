@@ -184,8 +184,5 @@ fn clicking_an_alternate_in_the_drag_flyout_applies_it() {
     assert!(!flyout(&h), "picking an alternate closes the flyout");
     let st = h.state().session.active().unwrap();
     let photocraft_doc::LayerContent::Text(layer) = &st.doc.layer(id).unwrap().content else { panic!("type layer") };
-    assert!(
-        !layer.char_runs()[0].style.features.is_empty(),
-        "clicking a drag-flyout alternate applies an OpenType feature to the selected character"
-    );
+    assert!(!layer.char_runs()[0].style.features.is_empty(), "clicking a drag-flyout alternate applies an OpenType feature to the selected character");
 }

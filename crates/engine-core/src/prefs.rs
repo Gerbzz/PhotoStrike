@@ -662,7 +662,7 @@ impl Default for Interface {
             full_screen_canvas_custom_color: "#282828".into(),
             artboards_canvas_color: CanvasColor::Default,
             artboards_canvas_custom_color: "#282828".into(),
-            show_canvas_dots: true,
+            show_canvas_dots: false,
             show_home_recent_files: true,
             canvas_border: CanvasBorder::DropShadow,
             ui_scale: UiScale::Auto,

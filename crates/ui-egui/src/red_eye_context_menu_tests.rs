@@ -74,8 +74,8 @@ fn inside_a_selection_the_selection_menu_greys_the_reference_rows() {
     let (mut app, ctx) = app();
     select(&mut app);
     right_click(&mut app, 20.0, 20.0);
-    // AI Fill… has no command yet (#41); the other two wait for a filter.
-    assert_eq!(greyed(&mut app, &ctx), sorted(&["AI Fill…", "Last Filter", "Fade…"]));
+    // Only the two filter-history rows wait for a filter.
+    assert_eq!(greyed(&mut app, &ctx), sorted(&["Last Filter", "Fade…"]));
 }
 
 #[test]

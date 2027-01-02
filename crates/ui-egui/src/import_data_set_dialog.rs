@@ -187,10 +187,7 @@ pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamRe
     let Some(open) = app.ui.import_data_set_dialog.open.take().filter(|open| open.id == result.id) else { return };
     let path = result.fields.text("path").unwrap_or_default().to_string();
     let file = if path == open.file.path { open.file } else { Input { path, contents: None } };
-    let settings = Settings {
-        file,
-        encoding: result.fields.text("encoding").unwrap_or("automatic").to_string(),
-    };
+    let settings = Settings { file, encoding: result.fields.text("encoding").unwrap_or("automatic").to_string() };
     // Remember an attempted OK before parsing or dispatch, including a failed import. Cancel
     // never writes this state, and the state is intentionally absent from persisted UiState.
     app.ui.import_data_set_dialog.remembered = settings.clone();

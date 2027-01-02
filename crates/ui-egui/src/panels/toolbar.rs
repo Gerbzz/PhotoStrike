@@ -12,6 +12,7 @@ use craft::ui::rails::{FlyoutButton, LastUsed, RailFooter, RailTool, ToolRail, T
 use craft::ui::runtime::commands::{CommandRef, CommandState};
 use craft::ui::runtime::env::Label;
 use craft::ui::shell::ScreenModeButton;
+use craft::ui::style::SurfaceKind;
 use photocraft_color::{ColorMode, SampleType};
 use photocraft_doc::ColorIndicates;
 use photocraft_engine::color_cmds::ColorExt;
@@ -285,12 +286,7 @@ fn quick_mask_button(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 fn add_image_button(app: &mut PhotocraftApp, ui: &mut egui::Ui, measuring: bool, _key: egui::Id) {
     let tip = tl!("Place Image…");
     let enabled = crate::menus::is_enabled(app, PLACE_IMAGE);
-    let button = IconButton::new(IconSpec::svg(IconId::new("image-plus")))
-        .label(tip.to_owned())
-        .tooltip(tip.to_owned())
-        .enabled(enabled)
-        .show(ui)
-        .response;
+    let button = IconButton::new(IconSpec::svg(IconId::new("image-plus"))).label(tip.to_owned()).tooltip(tip.to_owned()).enabled(enabled).show(ui).response;
     if measuring || !enabled {
         return;
     }
@@ -321,7 +317,7 @@ fn rail<'a>(
 ) -> ToolRail<'a, Tool> {
     // A double-click on a tool's button opens its group's flyout, as in the reference application (#17745); Hand,
     // Zoom and Rotate View keep their view actions below as well.
-    let rail = ToolRail::new(Label::Empty, slots, current, remembered).extras(extras).opens(opens).double_click_flyouts();
+    let rail = ToolRail::new(Label::Empty, slots, current, remembered).surface(SurfaceKind::Panel).extras(extras).opens(opens).double_click_flyouts();
     // Without the "…" slot the rail lays out its tool slots alone (#14622), the Extra Tools with it.
     let rail = if show_more { rail.edit_toolbar(tl!("Edit Toolbar…").to_string()) } else { rail };
     // The "…" button is drawn selected while its pseudo-tool is current (#17833).

@@ -20,6 +20,8 @@ fn harness() -> H {
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     photocraft_engine::print_cmds::with_spooler(|| photocraft_ui_egui::file_ui::open_print(&mut app));
     let mut h = Harness::builder()
+        // The paper menu includes Japanese names, which can require a second font-loading pass.
+        .allow_missing_glyphs()
         .with_size(egui::vec2(1000.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())

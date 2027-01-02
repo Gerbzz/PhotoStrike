@@ -130,6 +130,7 @@ fn warning_pref(prompt: &StandardPrompt) -> Option<&'static str> {
         replace_layer_mask_prompt, video_transform_prompt, warp_grid_prompt,
     };
     use crate::analysis::note_alerts::{DELETE_NOTE_PREF, NoteQuestion};
+    use crate::type_panels_ui::spelling::SpellAsk;
 
     if let Some(once) = prompt.tag_as::<AlertOnce>() {
         Some(once.pref)
@@ -155,6 +156,8 @@ fn warning_pref(prompt: &StandardPrompt) -> Option<&'static str> {
         Some(convert_layers_filters_prompt::PREF)
     } else if matches!(prompt.tag_as::<NoteQuestion>(), Some(NoteQuestion::Delete { .. })) {
         Some(DELETE_NOTE_PREF)
+    } else if let Some(SpellAsk::Skip { why, .. }) = prompt.tag_as::<SpellAsk>() {
+        Some(why.warning_key())
     } else if prompt.tag_as::<replace_layer_mask_prompt::ReplaceMask>().is_some() {
         Some(replace_layer_mask_prompt::PREF)
     } else if let Some(replace) = prompt.tag_as::<super::replace_vector_mask_prompt::ReplaceVectorMask>() {

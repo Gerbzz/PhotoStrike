@@ -3,7 +3,7 @@
 //! masks, effects, advanced blending) or without it.
 
 use std::collections::HashSet;
-use std::sync::{Arc, Mutex, PoisonError, Weak};
+use std::sync::{Arc, Weak};
 
 use photocraft_color::SampleType;
 use photocraft_doc::{Document, Layer, LayerContent, LayerId};
@@ -87,12 +87,10 @@ pub fn empty_layers_of(doc: &Document) -> HashSet<LayerId> {
     doc.walk().into_iter().filter(|(_, _, l)| is_empty(l, canvas)).map(|(_, _, l)| l.id).collect()
 }
 
-/// The document [`empty_layers`] last read and what it found. A `Weak` keeps the document's
+/// The document [`empty_layers`] last read in this editor and what it found. A `Weak` keeps the document's
 /// allocation from being reused while it is held, and makes `Arc::make_mut` copy the document on
 /// its next edit even when nothing else holds it, so the same allocation always means the same
 /// layers and pixels.
-static EMPTY: Mutex<Option<EmptyCache>> = Mutex::new(None);
-
 type EmptyCache = (Weak<Document>, Arc<HashSet<LayerId>>);
 
 /// The empty layers of `app`'s active document (for the Empty and Not Empty attributes), found
@@ -101,13 +99,13 @@ type EmptyCache = (Weak<Document>, Arc<HashSet<LayerId>>);
 /// when only the selection does.
 pub fn empty_layers(app: &PhotocraftApp) -> Option<Arc<HashSet<LayerId>>> {
     let d = app.session.active()?;
-    let mut cache = EMPTY.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some((doc, set)) = cache.as_ref()
+    let key = egui::Id::unique("photostrike-empty-layers");
+    if let Some((doc, set)) = app.ctx().data(|data| data.get_temp::<EmptyCache>(key))
         && std::ptr::eq(doc.as_ptr(), Arc::as_ptr(&d.doc))
     {
-        return Some(set.clone());
+        return Some(set);
     }
     let set = Arc::new(empty_layers_of(&d.doc));
-    *cache = Some((Arc::downgrade(&d.doc), set.clone()));
+    app.ctx().data_mut(|data| data.insert_temp(key, (Arc::downgrade(&d.doc), set.clone())));
     Some(set)
 }

@@ -34,6 +34,8 @@ fn harness() -> H {
 
 fn harness_of(app: Box<PhotocraftApp>) -> H {
     let mut h = Harness::builder()
+        // The paper menu includes Japanese names, which can require a second font-loading pass.
+        .allow_missing_glyphs()
         .with_size(egui::vec2(1200.0, 1000.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())

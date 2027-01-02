@@ -94,8 +94,7 @@ fn links() -> [StartLink; 2] {
 fn footer_links() -> [StartLink; 3] {
     [
         StartLink::url(tl!("Website"), Some(IconId::new("link")), crate::links::APP_PAGE),
-        // Community Discussions on GitHub Discussions (truthful label matching destination).
-        StartLink::url(tl!("Discussions"), Some(IconId::new("note")), crate::links::DISCORD),
+        StartLink::url(tl!("Issue Tracker"), Some(IconId::new("note")), crate::links::ISSUES),
         StartLink::url(tl!("GitHub"), Some(IconId::new("link_layers")), crate::links::GITHUB),
     ]
 }

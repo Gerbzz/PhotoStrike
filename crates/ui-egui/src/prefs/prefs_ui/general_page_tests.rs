@@ -1,5 +1,5 @@
 //! #25918: Preferences › General has the dropdowns, then a titled Options box with the reference application's check
-//! boxes in two columns, then Reset All Warning Dialogs and Automatically Check for Updates. The three zoom settings
+//! boxes in two columns, then Reset All Warning Dialogs. The three zoom settings
 //! show on Tools and are still stored under `general`.
 
 use egui::accesskit::Role;
@@ -60,8 +60,9 @@ fn the_options_box_holds_the_reference_check_boxes_in_two_columns() {
 
     let interpolation = h.get_by_role_and_label(Role::ComboBox, "Image Interpolation").rect();
     assert!(interpolation.bottom() <= options.rect().top(), "the dropdowns come before the box");
-    let updates = h.get_by_role_and_label(Role::CheckBox, "Automatically Check for Updates").rect();
-    assert!(updates.top() >= options.rect().bottom(), "Automatically Check for Updates is below the box: {updates:?}");
+    let reset = h.get_by_role_and_label(Role::Button, "Reset All Warning Dialogs").rect();
+    assert!(reset.top() >= options.rect().bottom(), "Reset All Warning Dialogs is below the box: {reset:?}");
+    assert!(h.query_by_label("Automatically Check for Updates").is_none(), "PhotoStrike has no upstream update service");
     for zoom in ZOOM {
         assert!(h.query_by_label(zoom).is_none(), "{zoom} is on Tools, not General");
     }

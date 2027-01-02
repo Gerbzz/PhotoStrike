@@ -23,6 +23,10 @@ pub const ALLOWLIST: &[Allowed] = &[
         reason: "reconfigures the process-wide spill budget, rewrites the scratch file, and purges the effect cache",
     },
     Allowed {
+        file: "crates/format/tests/global_state/main.rs",
+        reason: "intentionally corrupts the shared scratch file while testing recovery from a failed document save",
+    },
+    Allowed {
         file: "crates/engine/tests/panic_hunt.rs",
         reason: "installs a process-wide panic hook and counts every panic in the process, so no other test may share it; `cargo xtask` selects it by binary id",
     },

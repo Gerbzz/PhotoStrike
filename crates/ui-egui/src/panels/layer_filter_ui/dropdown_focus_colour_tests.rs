@@ -1,9 +1,7 @@
-//! #18650: after a mouse pick in the Layers panel's filter-type dropdown, its 1 px focus edge in PhotoCraft's four
-//! grey themes starts from the blue measured in the reference application, and keeps the 3:1 focus contrast on every
-//! surface it marks.
+//! After a mouse pick, the Layers filter uses the PhotoStrike focus outline at 3:1 or better.
 
 use craft::layers::ui::filter::FilterBy;
-use craft::theme::{Appearance, Contrast, Mode, Rgba, Size, TextSize, builtins, contrast_ratio, resolve};
+use craft::theme::{Rgba, contrast_ratio};
 use craft::ui::runtime::env::Env;
 use egui::accesskit::Role;
 use egui::epaint::Shape;
@@ -24,16 +22,13 @@ const KIND_FILTER_TYPE: &str = "Kind filter type";
 const SMART_OBJECT_FILTER_TYPE: &str = "Smart Object filter type";
 const SMART_OBJECT: &str = "Smart Object";
 
-/// How close the Light theme's edge comes to its measured blue, in levels per channel.
-const FEW_LEVELS: u8 = 3;
-
-/// PhotoCraft's four grey themes, darkest first, with the focus blue measured in the reference application.
+/// Dark workspaces use Strike Orange. Light ones use their deeper primary fill for contrast.
 fn themes() -> [(&'static str, AppTheme, &'static str); 4] {
     [
-        ("Dark", AppTheme::pro(), "#0f64d2"),
-        ("Medium Dark", AppTheme::pro_medium(), "#0f64d2"),
-        ("Medium Light", AppTheme::pro_light_gray(), "#1473e6"),
-        ("Light", AppTheme::pro_light(), "#1e76e3"),
+        ("Dark", AppTheme::pro(), "#f97316"),
+        ("Medium Dark", AppTheme::pro_medium(), "#f97316"),
+        ("Medium Light", AppTheme::pro_light_gray(), "#9a3412"),
+        ("Light", AppTheme::pro_light(), "#c2410c"),
     ]
 }
 
@@ -85,23 +80,9 @@ fn outlines(h: &AppHarness, field: Rect) -> Vec<Rgba> {
     out
 }
 
-/// The summed per-channel distance between two opaque colours.
-fn distance(a: Rgba, b: Rgba) -> u32 {
-    a.0.iter().zip(b.0.iter()).take(3).map(|(x, y)| u32::from(x.abs_diff(*y))).sum()
-}
-
-/// The focus colour the suite gives `theme` for apps without PhotoCraft's own measurements.
-fn suite_focus(theme: &AppTheme) -> Rgba {
-    let def = builtins().iter().find(|def| def.id == *theme.id()).expect("a built-in theme");
-    let mode = if theme.is_dark() { Mode::Dark } else { Mode::Light };
-    let appearance = Appearance { mode, contrast: Contrast::Standard, size: Size::Compact, text_size: TextSize::Small, reduced_motion: false };
-    resolve(def, appearance, None).tokens.color.line.focus
-}
-
 #[test]
-fn a_mouse_pick_in_the_filter_type_dropdown_shows_the_focus_edge_from_the_measured_blue_at_three_to_one() {
-    for (name, theme, measured) in themes() {
-        let measured = Rgba::from_hex(measured).expect("a measured colour");
+fn picking_a_layer_filter_paints_the_orange_focus_edge_at_three_to_one() {
+    for (name, theme, expected) in themes() {
         let mut h = app(&theme);
         assert_eq!(h.state().ui.theme, theme, "{name}: the app shows the theme");
 
@@ -127,19 +108,6 @@ fn a_mouse_pick_in_the_filter_type_dropdown_shows_the_focus_edge_from_the_measur
             assert!(ratio >= 3.0, "{name}: the focus edge {focus:?} reaches 3:1 on {surface:?}, not {ratio:.2}");
         }
 
-        let suite = suite_focus(&theme);
-        let (ours, theirs) = (distance(focus, measured), distance(suite, measured));
-        assert!(ours <= theirs, "{name}: the focus edge {focus:?} lies no farther from the measured {measured:?} than the suite's {suite:?}");
-        match name {
-            "Light" => {
-                let off = focus.0.iter().zip(measured.0.iter()).take(3).map(|(x, y)| x.abs_diff(*y)).max().unwrap_or(0);
-                assert!(off <= FEW_LEVELS, "{name}: the measured blue already reaches 3:1, so the edge is {measured:?}, not {focus:?}");
-            }
-            "Dark" | "Medium Light" => {
-                assert!(ours < theirs, "{name}: the focus edge {focus:?} moves toward the measured {measured:?} from the suite's {suite:?}");
-            }
-            // Every blue of the measured hue that reaches 3:1 on this mid-grey panel is as light as the suite's.
-            _ => {}
-        }
+        assert_eq!(focus, Rgba::from_hex(expected).unwrap(), "{name}: focus color");
     }
 }

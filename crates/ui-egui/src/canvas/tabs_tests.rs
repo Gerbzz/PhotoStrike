@@ -16,7 +16,8 @@ use super::tabs::tab_title_at;
 
 /// A real app window with `docs` documents named "ch1-pNN.png".
 fn harness(docs: usize) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut h = Harness::builder().with_size(vec2(1000.0, 700.0)).with_max_steps(64).build_eframe(move |cc| {
+    // Keep both tabs visible when Save As and a layer name lengthen the active tab.
+    let mut h = Harness::builder().with_size(vec2(1280.0, 720.0)).with_max_steps(64).build_eframe(move |cc| {
         let theme = AppTheme::pro();
         PhotocraftApp::setup_context(&cc.egui_ctx, theme.clone());
         let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());

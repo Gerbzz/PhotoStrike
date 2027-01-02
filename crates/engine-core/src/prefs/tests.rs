@@ -138,31 +138,33 @@ fn intermediate_ui_scale_presets_survive_restart() {
     assert_eq!(s.execute("prefs.get", json!({"path": "interface.uiScale"})).unwrap(), json!("125"));
 }
 
-/// #2264: the Studio workspace dot pattern can be hidden without changing themes.
+/// #2264: dots remain an opt-in setting independent of the flat workspace theme.
 #[test]
-fn canvas_dot_grid_can_be_disabled_persisted_and_reset() {
+fn canvas_dot_grid_can_be_enabled_persisted_and_reset() {
     let mut s = crate::session();
-    assert!(s.prefs().interface.show_canvas_dots, "existing Studio appearance stays unchanged by default");
-    assert_eq!(s.execute("prefs.get", json!({"path": "interface.showCanvasDots"})).unwrap(), json!(true));
-
-    s.execute("prefs.set", json!({"path": "interface.showCanvasDots", "value": false})).unwrap();
     assert!(!s.prefs().interface.show_canvas_dots);
     assert_eq!(s.execute("prefs.get", json!({"path": "interface.showCanvasDots"})).unwrap(), json!(false));
 
+    s.execute("prefs.set", json!({"path": "interface.showCanvasDots", "value": true})).unwrap();
+    assert!(s.prefs().interface.show_canvas_dots);
+    assert_eq!(s.execute("prefs.get", json!({"path": "interface.showCanvasDots"})).unwrap(), json!(true));
+
     let mut restored = crate::session();
     restored.load_prefs_json(&s.prefs_to_json()).unwrap();
-    assert!(!restored.prefs().interface.show_canvas_dots, "disabling the pattern must survive restart");
+    assert!(restored.prefs().interface.show_canvas_dots, "enabling the pattern must survive restart");
 
-    // Older preference files without the new key retain the original dotted workspace.
+    // Older preference files without an explicit choice use the flat default.
     let mut legacy = crate::session();
     legacy.load_prefs_json(r#"{"interface": {"theme": "studio"}}"#).unwrap();
-    assert!(legacy.prefs().interface.show_canvas_dots);
+    assert!(!legacy.prefs().interface.show_canvas_dots);
 
     assert!(s.execute("prefs.set", json!({"path": "interface.showCanvasDots", "value": "no"})).is_err());
-    assert!(!s.prefs().interface.show_canvas_dots, "an invalid type must not change the preference");
+    assert!(s.prefs().interface.show_canvas_dots, "an invalid type must not change the preference");
 
     s.execute("prefs.reset", json!({"path": "interface.showCanvasDots"})).unwrap();
-    assert!(s.prefs().interface.show_canvas_dots);
+    assert!(!s.prefs().interface.show_canvas_dots);
+    restored.load_prefs_json(&s.prefs_to_json()).unwrap();
+    assert!(!restored.prefs().interface.show_canvas_dots, "disabling the pattern must survive restart");
 }
 
 /// UI-217-10: the Home screen's recent-files list can be switched off and the choice persists.

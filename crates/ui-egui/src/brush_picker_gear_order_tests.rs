@@ -17,14 +17,9 @@ fn import_comes_before_export_selected_and_no_dead_placeholders_appear() {
     assert!(recent < import && import < export, "Show Recent, Import, Export Selected: {order:?}");
     let top = |name: &str| h.get_by_label(name).rect().top();
     assert!(top("Import Brushes…") < top("Export Selected Brushes…"), "Import is drawn above Export Selected");
-    for gone in [
-        "New Brush Group…",
-        "Show Additional Preset Info",
-        "Append Default Brushes…",
-        "Get More Brushes…",
-        "Converted Legacy Tool Presets",
-        "Legacy Brushes",
-    ] {
+    for gone in
+        ["New Brush Group…", "Show Additional Preset Info", "Append Default Brushes…", "Get More Brushes…", "Converted Legacy Tool Presets", "Legacy Brushes"]
+    {
         assert!(!order.iter().any(|n| n == gone), "{gone} must not appear as a dead placeholder: {order:?}");
     }
 }

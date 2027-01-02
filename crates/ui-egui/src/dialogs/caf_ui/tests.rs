@@ -758,10 +758,15 @@ fn custom_sampling_erased_again_hints_and_apply_and_ok_do_not_run_the_fill() {
 /// error colour, and an earlier Apply's error gives way to it (#10621).
 #[test]
 fn custom_apply_and_ok_with_nothing_painted_show_the_translated_hint_not_an_error() {
-    let ja = crate::i18n::Lang::from_code("ja").unwrap();
-    // The catalogs live in craft-i18n: the hint shows in Japanese once it is translated there, and in English until
-    // then; either way it is the hint, not an error.
-    let hint = crate::i18n::tr(ja, CUSTOM_HINT).to_string();
+    use crate::i18n::Lang;
+    // A local build can be English-only. Also exercise Japanese when craft-i18n is embedded.
+    for language in std::iter::once(Lang::EN).chain(Lang::from_code("ja")) {
+        check_custom_hint(language);
+    }
+}
+
+fn check_custom_hint(language: crate::i18n::Lang) {
+    let hint = crate::i18n::tr(language, CUSTOM_HINT).to_string();
     let mut app = app_with_selection();
     open(&mut app).unwrap();
     ui(&mut app, json!({"sampling": "custom"})).unwrap();
@@ -771,7 +776,7 @@ fn custom_apply_and_ok_with_nothing_painted_show_the_translated_hint_not_an_erro
         app.ui.status_error = true;
         let what = if ok { "OK" } else { "Apply" };
         let request = if ok { json!({"commit": true}) } else { json!({"apply": true}) };
-        let _ = crate::i18n::with_language(ja, || ui(&mut app, request));
+        let _ = crate::i18n::with_language(language, || ui(&mut app, request));
         close_all(&mut app);
         assert!(app.caf.is_some(), "{what} keeps the workspace open");
         assert!(facts(&app)["error"].is_null(), "{what}: no panel error: {}", facts(&app));

@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 
 use super::run;
 use crate::PhotocraftApp;
+use crate::dialogs::alerts;
 
 /// The `dialog` that Check Spelling's results and a playback paused at its step name.
 pub const SPELLING: &str = "checkSpelling";
@@ -100,6 +101,15 @@ struct Highlight {
 pub(crate) enum Pass {
     Hidden,
     Locked,
+}
+
+impl Pass {
+    pub(crate) fn warning_key(self) -> &'static str {
+        match self {
+            Self::Hidden => "edit.checkSpelling.hidden",
+            Self::Locked => "edit.checkSpelling.locked",
+        }
+    }
 }
 
 /// A type layer in scope that is passed, and how many listed misspellings come before the run reaches it.
@@ -295,7 +305,7 @@ fn advance(app: &mut PhotocraftApp) {
         };
         let reached = spell.run.skipped.iter().find(|passed| passed.at <= at && !spell.run.answered.contains(&passed.layer)).copied();
         if let Some(passed) = reached {
-            if spell.run.skip_all.contains(&passed.why) {
+            if spell.run.skip_all.contains(&passed.why) || alerts::dismissed(app, passed.why.warning_key()) {
                 if let Some(spell) = app.ui.type_panels.spell.as_mut() {
                     spell.run.answered.push(passed.layer);
                 }
@@ -324,7 +334,6 @@ fn ask(app: &mut PhotocraftApp, question: SpellAsk) {
                 Pass::Hidden => tl!("The type layer “{name}” is hidden, so its spelling cannot be checked. Skip this hidden layer and go on checking?"),
                 Pass::Locked => tl!("The type layer “{name}” is locked, so its spelling cannot be checked. Skip this locked layer and go on checking?"),
             };
-            // "Don't show again" starts unticked; what a ticked box does is not measured, so it changes nothing yet.
             StandardPrompt::custom(crate::i18n::fmt(template, &[("name", &name)]))
                 .title(tl!("PhotoStrike"))
                 .icon(IconId::new("warning"))
@@ -457,6 +466,10 @@ pub(crate) fn answer(app: &mut PhotocraftApp, ctx: &egui::Context, answer: &mut 
             spell.run.answered.push(layer);
             if answer.choice == PromptChoice::Alternate {
                 spell.run.skip_all.push(why);
+            }
+            // Skip All lasts for this run. Only the checkbox carries the choice into future checks.
+            if answer.skip {
+                alerts::remember_skip(app, why.warning_key());
             }
             advance(app);
         }

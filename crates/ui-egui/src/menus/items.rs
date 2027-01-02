@@ -238,29 +238,9 @@ fn apply_type_convert_slot(app: &PhotocraftApp, rows: &mut Vec<Row>) {
     }
 }
 
-/// The rows before Edit › Menus customization: every command with its label, shortcut and state.
-/// The Keyboard Shortcuts Menus tab reads these, so hidden rows can be unhidden.
-pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
-    // 1) Photoshop's full menu tree, in Photoshop order; live where we implement the command.
-    let perspective_crop = crate::perspective_crop_ui::menu_document(app).is_some();
-    let mut rows: Vec<Row> = crate::menu_catalog::CATALOG
-        .iter()
-        .map(|&(path, label, sc, id)| {
-            if label == "---" {
-                return Row::separator(path);
-            }
-            // Keyboard Shortcuts also belongs to Edit; only its duplicate Workspace row is disabled.
-            let workspace_shortcuts = perspective_crop && id == "edit.keyboardShortcuts" && path == ["Window", "Workspace"];
-            let mut row = Row::new(path, id, label).enabled(!workspace_shortcuts && is_live(id) && is_enabled(app, id));
-            // Window › Workspace › Keyboard Shortcuts & Menus… shows no key; Edit's row keeps it (#14332).
-            let keyless = path == ["Window", "Workspace"] && id == "edit.keyboardShortcuts";
-            if !keyless && let Some(chord) = shortcut_of(app, id, sc) {
-                row = row.shortcut(chord);
-            }
-            with_state(app, id, row)
-        })
-        .collect();
-    // 2) Our commands that Photoshop's tree doesn't list (or lists under another id).
+/// Merge shell and engine commands into their existing menu groups, deduplicating
+/// commands that the reference menu already supplies.
+fn append_extra_commands(app: &PhotocraftApp, rows: &mut Vec<Row>) {
     let mut extra: Vec<Row> = Vec::new();
     for &(id, label, path, sc) in UI_COMMANDS {
         let mut row = Row::new(path, id, label).enabled(is_enabled(app, id));
@@ -295,6 +275,31 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
             rows.insert(at, e);
         }
     }
+}
+
+/// The rows before Edit › Menus customization: every command with its label, shortcut and state.
+/// The Keyboard Shortcuts Menus tab reads these, so hidden rows can be unhidden.
+pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
+    // 1) Photoshop's full menu tree, in Photoshop order; live where we implement the command.
+    let perspective_crop = crate::perspective_crop_ui::menu_document(app).is_some();
+    let mut rows: Vec<Row> = crate::menu_catalog::CATALOG
+        .iter()
+        .map(|&(path, label, sc, id)| {
+            if label == "---" {
+                return Row::separator(path);
+            }
+            // Keyboard Shortcuts also belongs to Edit; only its duplicate Workspace row is disabled.
+            let workspace_shortcuts = perspective_crop && id == "edit.keyboardShortcuts" && path == ["Window", "Workspace"];
+            let mut row = Row::new(path, id, label).enabled(!workspace_shortcuts && is_live(id) && is_enabled(app, id));
+            // Window › Workspace › Keyboard Shortcuts & Menus… shows no key; Edit's row keeps it (#14332).
+            let keyless = path == ["Window", "Workspace"] && id == "edit.keyboardShortcuts";
+            if !keyless && let Some(chord) = shortcut_of(app, id, sc) {
+                row = row.shortcut(chord);
+            }
+            with_state(app, id, row)
+        })
+        .collect();
+    append_extra_commands(app, &mut rows);
     crate::plugin_ui::rows(app, &mut rows);
     if let Some(mask) = app.session.active().and_then(|s| s.active_layer.and_then(|id| s.doc.layer(id))).and_then(|l| l.mask.as_ref())
         && let Some(item) = find(&mut rows, "layer.layerMask.enabled")

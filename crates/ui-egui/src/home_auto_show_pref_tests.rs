@@ -30,7 +30,7 @@ fn pref(h: &mut H, value: bool) {
 
 fn assert_home(h: &mut H, visible: bool) {
     assert_eq!(h.state_mut().home_screen_up(), visible);
-    assert_eq!(h.query_all_by_label_contains("Drop an image or PSD anywhere").next().is_some(), visible, "actual Home content matches the state");
+    assert_eq!(h.query_all_by_label_contains("Drop an image, .pstrike, or PSD anywhere").next().is_some(), visible, "actual Home content matches the state");
 }
 
 fn click_home(h: &mut H) {

@@ -28,15 +28,15 @@ fn harness_with(gpu: bool) -> Option<Harness> {
 }
 
 fn harness_with_scale(gpu: bool, ppp: f32) -> Option<Harness> {
-    // At 2× the same document pixels take half as many points. Keep the samples
-    // inside the viewport without reading back a 2800 × 1600 frame.
+    // Leave room for both docks and the tool rail. At 2× the same document
+    // pixels take half as many points, including the 730 px grid sample.
     let size = if ppp > 1.0 {
-        egui::vec2(820.0, 570.0)
+        egui::vec2(1024.0, 600.0)
     } else if photocraft_testkit::full_sweep() {
         // The full sweep also samples a 730 px wide document at 1×.
         egui::vec2(1400.0, 800.0)
     } else {
-        egui::vec2(900.0, 640.0)
+        egui::vec2(1024.0, 640.0)
     };
     let built = std::panic::catch_unwind(|| {
         egui_kittest::Harness::builder().with_size(size).with_pixels_per_point(ppp).with_max_steps(64).wgpu().build_eframe(|cc| {

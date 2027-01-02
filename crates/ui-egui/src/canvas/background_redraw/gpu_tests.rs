@@ -713,10 +713,11 @@ fn settle_pages(g: &mut Gpu) {
     }
 }
 
-/// The screen pixel at the window's centre.
+/// The canvas is offset by the docked panels. Sample its centre at the harness's 1:1 scale.
 fn centre_pixel(g: &mut Gpu) -> [u8; 4] {
     let img = g.harness.render().expect("render");
-    let p = img.get_pixel(img.width() / 2, img.height() / 2);
+    let centre = g.harness.state().last_canvas_rect.center();
+    let p = img.get_pixel(centre.x as u32, centre.y as u32);
     p.0
 }
 
@@ -729,8 +730,14 @@ fn a_canvas_over_the_texture_budget_draws_its_viewport_pages_on_the_gpu() {
     let Some(mut g) = gpu_app() else { return };
     g.harness.state_mut().run("file.new", json!({"width": 3000, "height": 2000, "background": "#336699"})).expect("new");
     g.harness.run_steps(3);
+    // Keep the selected 200 px square at 40 screen pixels regardless of the width of the dock.
+    let view = &mut g.harness.state_mut().ui.views[0];
+    (view.zoom, view.center) = (0.2, [1500., 1000.]);
+    view.pending.clear();
+    g.harness.run_steps(3);
     assert!(on_gpu_canvas(&g));
     let whole = centre_pixel(&mut g);
+    assert!(whole[2] > whole[1] && whole[1] > whole[0], "initial blue fill missing: {whole:?}");
     let gpu = g.harness.state().gpu.clone().expect("gpu canvas");
     let doc = g.harness.state().session.active().expect("document").doc.clone();
     let key = crate::canvas::viewport_pages::stream_key(doc.id.0);

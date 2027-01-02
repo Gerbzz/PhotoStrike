@@ -56,8 +56,9 @@ pub(crate) const TOOLBAR: &str = "toolbar";
 /// The panel that holds the document area. It never moves, floats or closes, and panels open beside it.
 pub(crate) const CANVAS: &str = "canvas";
 
-/// The canvas panel's least body size.
-pub(crate) const CANVAS_MIN: [f32; 2] = [200.0, 120.0];
+/// Keep room for a minimum-size floating document (240 × 160) and a gutter.
+/// At high UI scale, Fit Screen and Fill Screen both target this area.
+pub(crate) const CANVAS_MIN: [f32; 2] = [264.0, 160.0];
 
 /// The least width of a panel's body.
 const MIN_WIDTH: f32 = 220.0;

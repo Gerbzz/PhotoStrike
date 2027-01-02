@@ -1031,12 +1031,18 @@ fn an_adjustment_replaced_during_a_levels_drag_shows_the_new_kinds_editor() {
 /// whole steps and were not affected; they are dragged too, as a check that the change keeps them working.
 #[test]
 fn levels_handles_in_properties_follow_a_drag() {
-    for (name, dx) in [("Input Levels, Gamma", 30.0), ("Input Levels, Input black", 30.0), ("Input Levels, Input white", -30.0)] {
+    for (name, direction) in [("Input Levels, Gamma", 1.0), ("Input Levels, Input black", 1.0), ("Input Levels, Input white", -1.0)] {
         let mut h = app_harness("levels", "rgb", 8);
-        let handle = |h: &Harness<'_, Box<PhotocraftApp>>| {
-            h.query_all_by_role(Role::Slider).find(|n| n.accesskit_node().label().as_deref() == Some(name)).map(|n| n.rect())
+        let handle = |label: &str| {
+            h.query_all_by_role(Role::Slider)
+                .find(|n| n.accesskit_node().label().as_deref() == Some(label))
+                .unwrap_or_else(|| panic!("{label}: the handle"))
+                .rect()
         };
-        let r = handle(&h).unwrap_or_else(|| panic!("{name}: the handle"));
+        // Drag an eighth of the available range, independent of the Properties panel width.
+        let span = handle("Input Levels, Input white").center().x - handle("Input Levels, Input black").center().x;
+        let dx = direction * span / 8.0;
+        let r = handle(name);
         let steps = history_len(&h);
         let (from, to) = (r.center(), r.center() + vec2(dx, 0.0));
         h.hover_at(from);

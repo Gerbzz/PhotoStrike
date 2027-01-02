@@ -91,11 +91,11 @@ fn about_info_for(identity: crate::os_window::LaunchIdentity, version: String, c
     ];
     if nightly {
         // Opens only after a user click. No diagnostics, paths or documents are sent automatically.
-        links.push(AboutLink::new(tl!("Report a problem"), crate::links::ISSUES));
+        links.push(AboutLink::new(tl!("Report a problem"), crate::links::REPORT_ISSUE));
     }
     let version = if nightly { nightly_about_version(&version, commit) } else { version };
     AboutInfo::new(crate::os_window::name_for(identity), tl!("PhotoStrike — a native layered raster image editor written in Rust."), version)
-        .community(AboutLink::new(tl!("Community"), crate::links::DISCORD))
+        .community(AboutLink::new(tl!("Issue Tracker"), crate::links::ISSUES))
         .links(links)
         .built_with("egui · wgpu · PhotoStrike engine")
 }
@@ -144,7 +144,7 @@ mod nightly_about_tests {
             info.links.iter().map(|link| link.url.as_str()).collect::<Vec<_>>(),
             [crate::links::APP_PAGE, crate::links::GITHUB, crate::links::ARTCRAFT_WEBSITE]
         );
-        assert_eq!(info.community.unwrap().url, crate::links::DISCORD);
+        assert_eq!(info.community.unwrap().url, crate::links::ISSUES);
     }
 
     #[test]
@@ -156,8 +156,8 @@ mod nightly_about_tests {
         assert_eq!(info.app_name, expected.app_name);
         assert_eq!(info.version, expected.version);
         assert_eq!(info.links.len(), 4);
-        assert_eq!(info.links.last().unwrap().url, crate::links::ISSUES);
-        assert_eq!(info.community.unwrap().url, crate::links::DISCORD);
+        assert_eq!(info.links.last().unwrap().url, crate::links::REPORT_ISSUE);
+        assert_eq!(info.community.unwrap().url, crate::links::ISSUES);
     }
 
     #[test]

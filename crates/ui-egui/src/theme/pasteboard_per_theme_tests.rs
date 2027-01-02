@@ -4,23 +4,18 @@ fn canvas(kind: Palette) -> u8 {
     Tokens::for_palette(kind).canvas.r()
 }
 
+/// The void stays black in both dark workspaces. Brightness still steps through the tab
+/// backgrounds, so switching between them visibly changes the workspace around the document.
 #[test]
-fn pasteboard_gets_lighter_from_darkest_to_lightest_brightness() {
-    let steps = [canvas(Palette::Pro), canvas(Palette::ProMedium), canvas(Palette::ProLightGray), canvas(Palette::ProLight)];
-    assert!(steps.windows(2).all(|w| w[0] < w[1]), "pasteboard greys must strictly lighten: {steps:?}");
+fn pro_tab_strips_get_lighter_at_every_brightness() {
+    let steps = Palette::BRIGHTNESSES.map(|kind| Tokens::for_palette(kind).tab_strip.r());
+    assert_eq!(steps, [0x00, 0x12, 0xc4, 0xe6]);
+    assert!(steps.windows(2).all(|w| w[0] < w[1]));
 }
 
-/// PhotoStrike's neutral greys for the four brightnesses: #000000, #121212, #b4b4b4, #d0d0d0.
 #[test]
 fn pasteboard_greys_are_the_reference_values() {
-    for (kind, grey) in [(Palette::Pro, 0x00), (Palette::ProMedium, 0x12), (Palette::ProLightGray, 0xb4), (Palette::ProLight, 0xd0)] {
-        assert_eq!(Tokens::for_palette(kind).canvas, Color32::from_rgb(grey, grey, grey), "{kind:?} pasteboard grey");
-    }
-}
-
-#[test]
-fn medium_brightness_has_its_own_pasteboard() {
-    assert_ne!(canvas(Palette::ProMedium), canvas(Palette::Pro));
+    assert_eq!(Palette::BRIGHTNESSES.map(canvas), [0, 0, 0xb4, 0xd0]);
 }
 
 #[test]

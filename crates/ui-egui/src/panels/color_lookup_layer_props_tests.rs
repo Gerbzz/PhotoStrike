@@ -1,6 +1,5 @@
-//! #18364: a Color Lookup layer's Properties lay out as the reference application's: 3DLUT File, Abstract and Device
-//! Link radio rows with their dropdowns, the Dither checkbox, Data Order and Table Order for a `.cube`, and no
-//! interpolation choice; their Reset returns the layer to a new layer's state.
+//! Color Lookup Properties offer the LUT picker, Dither and order controls for a 3D `.cube`.
+//! Reset returns the layer to a new layer's state.
 
 use egui::vec2;
 use egui_kittest::Harness;
@@ -45,36 +44,37 @@ fn look(h: &Harness<'_, Box<PhotocraftApp>>) -> (bool, bool, bool) {
     }
 }
 
-/// The rows as the reference application lists them: 3DLUT File, Abstract and Device Link radios, each beside its
-/// dropdown, then the Dither checkbox, and no interpolation choice.
+/// Only implemented choices belong in the picker. Profile placeholders must stay out.
 #[test]
-fn the_rows_are_three_radios_with_dropdowns_then_a_dither_checkbox() {
+fn the_lut_picker_precedes_dither_and_has_no_inert_profile_rows() {
     let h = harness();
     let role = |label: &str| h.get_by_label(label).accesskit_node().role();
-    for radio in ["3DLUT File", "Abstract", "Device Link"] {
-        assert_eq!(role(radio), egui::accesskit::Role::RadioButton, "{radio}");
-    }
+    assert_eq!(role("3DLUT File"), egui::accesskit::Role::Label);
+    assert_eq!(role("3D LUT File"), egui::accesskit::Role::ComboBox);
     assert_eq!(role("Dither"), egui::accesskit::Role::CheckBox, "Dither is a checkbox, not a switch");
     let pickers: Vec<_> = h.query_all_by_role(egui::accesskit::Role::ComboBox).map(|n| n.rect()).collect();
-    assert_eq!(pickers.len(), 3, "a dropdown beside each radio");
+    assert_eq!(pickers.len(), 1, "one functional LUT menu");
     let lut = h.get_by_label("3DLUT File").rect();
-    assert!(pickers[0].min.x > lut.max.x && pickers[0].top() < lut.bottom(), "the LUT dropdown sits beside its radio");
+    assert!(pickers[0].min.x > lut.max.x && pickers[0].top() < lut.bottom(), "the LUT dropdown sits beside its label");
     assert!(pickers.iter().all(|p| p.max.y <= h.get_by_label("Dither").rect().min.y), "Dither comes after the rows");
-    for gone in ["Trilinear", "Tetrahedral", "Interpolation", "Data Order"] {
+    for gone in ["Abstract", "Device Link", "Trilinear", "Tetrahedral", "Interpolation", "Data Order", "Table Order"] {
         assert!(h.query_by_label(gone).is_none(), "{gone} does not show for a new layer");
     }
 }
 
-/// The Abstract radio asks for a profile, as the reference application opens its Load dialog; the layer keeps its
-/// LUT and the 3DLUT File radio, since no profile is applied yet.
 #[test]
-fn the_abstract_radio_asks_for_a_profile_and_keeps_the_lut() {
+fn picking_a_look_and_toggling_dither_edits_the_layer() {
     let mut h = harness();
-    let before = look(&h);
-    h.get_by_label("Abstract").click();
+    assert_eq!(look(&h), (false, true, true));
+    h.get_by_label("3D LUT File").click();
     frames(&mut h, 3);
-    assert!(h.state().file_dialog_open(), "the Load dialog opens");
-    assert_eq!(look(&h), before, "nothing is applied");
+    assert!(h.query_by_label("Load 3D LUT…").is_some());
+    h.get_by_label("Warm Filter").click();
+    frames(&mut h, 3);
+    assert_eq!(look(&h), (true, true, true));
+    h.get_by_label("Dither").click();
+    frames(&mut h, 3);
+    assert_eq!(look(&h), (true, true, false));
 }
 
 /// `swap2.cube`: a 2³ table whose output is (b, g, r).

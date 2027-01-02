@@ -1,4 +1,4 @@
-//! Print-only Windows components must not be load-time imports of `photocraft.exe`: stripped
+//! Print-only Windows components must not be load-time imports of `photostrike.exe`: stripped
 //! Windows images (NTLite, some N/LTSC builds) lack them, and a load-time import stops the app
 //! from starting at all (#5884 Windows.Data.Pdf.dll, #8272 prntvpt.dll). `build.rs` delay-loads
 //! them, and winprint looks up the PDF renderer only when a job first prints, so the exe may not
@@ -15,7 +15,7 @@ const DELAY_LOADED: [&str; 1] = ["prntvpt.dll"];
 fn print_only_system_dlls_are_delay_loaded() {
     // The run-time variable first: a run from a nextest archive points it at the extracted exe,
     // while the compile-time path names the directory the archive was built in.
-    let path = std::env::var("CARGO_BIN_EXE_photocraft").unwrap_or_else(|_| env!("CARGO_BIN_EXE_photocraft").to_string());
+    let path = std::env::var_os("NEXTEST_BIN_EXE_photostrike").unwrap_or_else(|| env!("CARGO_BIN_EXE_photostrike").into());
     let exe = std::fs::read(path).unwrap();
     let pe = Pe::parse(&exe);
     let imports = pe.dll_names(1, 20, 12);

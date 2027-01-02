@@ -229,6 +229,10 @@ fn the_empty_layers_are_found_once_per_document() {
     let empty = |app: &PhotocraftApp| super::attribute::empty_layers(app);
     let first = empty(&app).expect("found for Empty");
     assert!(first.is_empty(), "the filled layer has pixels");
+    // A second editor's repaint must not evict the first editor's scan.
+    let mut other = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    other.run("file.new", json!({"width": 40, "height": 30, "background": "transparent"})).unwrap();
+    assert_eq!(empty(&other).unwrap().len(), 1);
     let again = empty(&app).unwrap();
     assert!(std::sync::Arc::ptr_eq(&first, &again), "the same document reuses the result");
     // Selecting a layer moves the revision but changes no pixels.

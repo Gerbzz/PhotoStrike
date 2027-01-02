@@ -249,25 +249,29 @@ fn photostrike_themes_hold_spotify_neutral_dark_strike_orange_and_wcag_aa() {
     for kind in [AppTheme::pro(), AppTheme::pro_medium(), AppTheme::studio()] {
         let t = kind.tokens();
         assert!(t.dark());
-        for (name, c) in [
-            ("chrome", t.chrome),
-            ("canvas", t.canvas),
-            ("dock", t.dock),
-            ("card", t.card),
-            ("card_border", t.card_border),
-            ("field", t.field),
-            ("field_border", t.field_border),
-            ("hover", t.hover),
-            ("pressed", t.pressed),
-            ("separator", t.separator),
+        for (name, c, grey) in [
+            ("chrome", t.chrome, 0x12),
+            ("canvas", t.canvas, 0),
+            ("dock", t.dock, 0x18),
+            ("card", t.card, 0x18),
+            ("card_border", t.card_border, 0x2A),
+            ("field", t.field, 0x24),
+            ("field_border", t.field_border, 0x33),
+            ("hover", t.hover, 0x28),
+            ("pressed", t.pressed, 0x33),
+            ("selected", t.row_selected, 0x33),
+            ("separator", t.separator, 0x2A),
+            ("text", t.text, 0xFF),
+            ("secondary", t.text_dim, 0xB3),
+            ("muted", t.text_faint, 0x9A),
         ] {
-            assert!(c.r() == c.g() && c.g() == c.b(), "{kind:?} {name} must be pure neutral grey (R==G==B), got {c:?}");
+            assert_eq!(c, Color32::from_gray(grey), "{kind:?} {name}");
         }
         assert_eq!(t.accent, orange, "{kind:?} accent must be PWDS Strike Orange");
         assert_eq!(t.primary_bg, orange, "{kind:?} primary_bg must be PWDS Strike Orange");
         assert_eq!(t.primary_text, Color32::BLACK, "{kind:?} primary_text on #F97316 must be pure black");
         assert!(contrast(t.primary_text, t.primary_bg) >= 7.0, "{kind:?}: WCAG AAA primary button contrast");
-        for surface in [t.chrome, t.dock, t.card, t.field, t.hover] {
+        for surface in [t.canvas, t.chrome, t.dock, t.card, t.field, t.hover] {
             assert!(contrast(t.text, surface) >= 4.5, "{kind:?}: text on {surface:?}");
             assert!(contrast(t.icon, surface) >= 4.5, "{kind:?}: icon on {surface:?}");
             assert!(contrast(t.text_dim, surface) >= 4.5, "{kind:?}: dim text on {surface:?}");
@@ -292,5 +296,59 @@ fn photostrike_themes_hold_spotify_neutral_dark_strike_orange_and_wcag_aa() {
         let theme_id = ThemeId::parse(id).unwrap();
         let def = framework_theme_override(&theme_id).unwrap_or_else(|| panic!("missing framework override for {id}"));
         assert_eq!(def.id, theme_id);
+    }
+}
+
+#[test]
+fn resolved_dark_widgets_match_the_palette_in_every_interaction_state() {
+    use ColorToken as T;
+    use craft::theme::{Appearance, Contrast, Mode, Rgba, Size, TextSize, contrast_ratio, resolve};
+    let appearance = Appearance { mode: Mode::Dark, contrast: Contrast::Standard, size: Size::Compact, text_size: TextSize::Small, reduced_motion: false };
+    for theme in [AppTheme::pro_medium(), AppTheme::pro(), AppTheme::studio()] {
+        let t = theme.tokens();
+        let def = framework_theme_override(theme.id()).unwrap();
+        let resolved = resolve(&def, appearance, None);
+        let color = |token| resolved.tokens.color(token);
+        for (token, expected) in [
+            (T::SurfaceBackground, t.dock),
+            (T::SurfaceCanvas, t.canvas),
+            (T::SurfacePanel, t.card),
+            (T::SurfaceLane, t.dock),
+            (T::SurfaceTitle, t.chrome),
+            (T::SurfaceChrome, t.chrome),
+            (T::SurfaceRaised, t.field),
+            (T::SurfaceSunken, t.field),
+            (T::SurfaceControl, t.field),
+            (T::StateHover, t.hover),
+            (T::StatePressed, t.pressed),
+            (T::StateSelected, t.row_selected),
+            (T::LineBorder, t.card_border),
+            (T::LineDivider, t.separator),
+            (T::LineControlEdge, t.field_border),
+            (T::LineGrip, Color32::from_gray(0x4A)),
+            (T::LineFocus, t.accent),
+            (T::TextNormal, t.text),
+            (T::TextMuted, t.text_dim),
+            (T::TextFaint, t.text_faint),
+            (T::TextOnPrimary, t.primary_text),
+            (T::TextOnAccentFill, t.primary_text),
+            (T::TextOnAccentIndicator, t.primary_text),
+        ] {
+            assert_eq!(color(token), Rgba::from(expected), "{:?} {token:?}", theme.id());
+        }
+        for (tokens, rgb) in [
+            ([T::SurfacePrimary, T::AccentIndicator, T::AccentFill], "#f97316"),
+            ([T::SurfacePrimaryHover, T::AccentIndicatorHover, T::AccentFillHover], "#fb923c"),
+            ([T::SurfacePrimaryPressed, T::AccentIndicatorPressed, T::AccentFillPressed], "#ea580c"),
+        ] {
+            for token in tokens {
+                assert_eq!(color(token), Rgba::from_hex(rgb).unwrap(), "{token:?}");
+                assert!(contrast_ratio(color(T::TextOnPrimary), color(token)) >= 4.5, "{token:?}");
+            }
+        }
+        // Pressed controls and selected rows use normal/selected ink. Faint text is for resting surfaces.
+        for (ink, fill) in [(T::TextNormal, T::StatePressed), (T::TextOnSelected, T::StateSelected), (T::TextOnSelected, T::StateSelectedHover)] {
+            assert!(contrast_ratio(color(ink), color(fill)) >= 4.5, "{ink:?} on {fill:?}");
+        }
     }
 }

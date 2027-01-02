@@ -61,8 +61,8 @@ fn longest_run(flags: impl Iterator<Item = bool>) -> (usize, usize) {
     best
 }
 
-/// The black document's width and height in physical screen pixels, measured through the canvas
-/// centre (the longest dark run on the centre row and column; the pasteboard is lighter).
+/// The white document's width and height in physical screen pixels, measured through the canvas
+/// centre. Black artwork would be indistinguishable from the default black pasteboard.
 fn document_physical_size(h: &mut Harness) -> (i64, i64) {
     let ppp = h.ctx.pixels_per_point();
     let rendered = h.render().expect("render");
@@ -75,20 +75,19 @@ fn document_physical_size(h: &mut Harness) -> (i64, i64) {
     let r = h.state().last_canvas_rect;
     let cx = ((r.center().x * ppp) as u32).min(w - 1);
     let cy = ((r.center().y * ppp) as u32).min(height - 1);
-    let on_doc = |x: u32, y: u32| at(x, y) < 12;
+    let on_doc = |x: u32, y: u32| at(x, y) > 243;
     let (_, dw) = longest_run((0..w).map(|x| on_doc(x, cy)));
     let (_, dh) = longest_run((0..height).map(|y| on_doc(cx, y)));
     (dw as i64, dh as i64)
 }
 
-/// One black `DOC`-square document at 100%/200% zoom at each UI scale, on the GPU or CPU canvas.
+/// One white `DOC`-square document at 100%/200% zoom at each UI scale, on the GPU or CPU canvas.
 fn assert_document_size_is_physical(gpu: bool) {
     let Some(mut h) = harness(gpu) else { return };
     h.run_steps(4);
     const DOC: u32 = 60;
     let app = h.state_mut();
     app.run("file.new", json!({"width": DOC, "height": DOC, "background": "white"})).expect("new");
-    app.run("edit.fill", json!({"color": "#000000"})).expect("fill");
     app.sync_views();
     // A fractional and an integer UI scale: the canvas sees the scale only as `pixels_per_point` (device px per doc px
     // = zoom x ppp), and its sampling branches on that product being below 1, whole (or 2 and up) or fractional

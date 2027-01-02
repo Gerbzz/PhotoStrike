@@ -43,24 +43,38 @@ fn center(rings: &[Vec<egui::Pos2>]) -> [f32; 2] {
     [bounds.center().x, bounds.center().y]
 }
 
+fn canvas(depth: u8) -> Harness<'static, Box<PhotocraftApp>> {
+    let mut app = app(depth);
+    app.ui.extras.rulers = false;
+    let ctx = app.ctx().clone();
+    let mut h = Harness::builder().with_context(ctx).with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |_| app);
+    h.run_steps(5);
+    let view = &mut h.state_mut().ui.views[0];
+    view.zoom = 4.0;
+    view.center = [32.0, 32.0];
+    view.clear_pending();
+    h.run_steps(2);
+    h
+}
+
 #[test]
 fn real_cursor_and_native_stroke_share_both_axes_for_odd_even_and_mixed_tips() {
     for depth in [8, 16] {
-        let mut app = app(depth);
-        app.ui.extras.rulers = false;
-        let ctx = app.ctx().clone();
-        let mut h = Harness::builder().with_context(ctx).with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |_| app);
-        h.run_steps(5);
-        h.state_mut().ui.views[0].zoom = 4.0;
-        h.state_mut().ui.views[0].center = [32.0, 32.0];
-        h.state_mut().ui.views[0].clear_pending();
         for (w, height) in [(10, 9), (9, 10), (10, 10), (9, 9), (9, 11)] {
+            // Each tip starts with a fresh hover, independent of the previous stroke's undo.
+            let mut h = canvas(depth);
             *h.state_mut().session.tools.brush = patch(w, height, w.max(height) as f32);
             h.state_mut().session.tools.brush_changed();
             for painting in [PaintingCursor::NormalTip, PaintingCursor::FullSizeTip] {
                 h.state_mut().session.prefs.edit(|prefs| prefs.cursors.painting = painting);
                 crate::guide_cursor_tests::hover(&mut h, 30.5, 30.5, Modifiers::NONE);
-                let cursor = h.state().canvas_tools.last_response.as_ref().and_then(|response| response.cursor.as_ref()).unwrap();
+                let cursor = h
+                    .state()
+                    .canvas_tools
+                    .last_response
+                    .as_ref()
+                    .and_then(|response| response.cursor.as_ref())
+                    .unwrap_or_else(|| panic!("no cursor for {w}x{height}, {depth}-bit, {painting:?}"));
                 let Cursor::Painted(PaintedCursor::Outline { rings, .. }) = cursor else { panic!("a visible sampled cursor: {cursor:?}") };
                 let at = center(rings);
                 assert!(at[0].abs() < 1e-4 && at[1].abs() < 1e-4, "{w}x{height}, {depth}-bit, {painting:?}: cursor centre {at:?}");

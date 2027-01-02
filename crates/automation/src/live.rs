@@ -37,8 +37,8 @@ pub type PrepareFn = Box<dyn Fn(&mut Headless) + Send + Sync>;
 
 /// The app's name in the lookup's messages.
 const APP_NAME: &str = "PhotoStrike";
-/// The desktop app's file name beside the CLI (without `.exe`).
-const APP_EXE: &str = "photocraft";
+/// The desktop app beside the CLI. The Windows package ships photostrike.exe.
+const APP_EXE: &str = if cfg!(windows) { "photostrike" } else { "photocraft" };
 
 pub struct LiveConfig {
     /// The app's settings folder: connection file, token and preferences.

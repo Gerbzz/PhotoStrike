@@ -122,7 +122,12 @@ pub(super) fn load_dialog(app: &mut PhotocraftApp) -> Result<Value, String> {
         let files = crate::i18n::trn(lang, loaded as u64, "{n} action file loaded", "{n} action files loaded");
         let mut notes = vec![crate::i18n::trn(lang, actions as u64, "{n} action", "{n} actions")];
         if unsupported > 0 {
-            notes.push(crate::i18n::trn(lang, unsupported as u64, "{n} step has no PhotoStrike equivalent yet", "{n} steps have no PhotoStrike equivalent yet"));
+            notes.push(crate::i18n::trn(
+                lang,
+                unsupported as u64,
+                "{n} step has no PhotoStrike equivalent yet",
+                "{n} steps have no PhotoStrike equivalent yet",
+            ));
         }
         notes.extend(replaced);
         if !errors.is_empty() {

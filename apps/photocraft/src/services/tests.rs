@@ -487,7 +487,7 @@ fn the_flatpak_hint_escapes_the_folder_and_says_to_restart() {
     assert!(colon.contains(r"--filesystem='/home/user/photos\:ro' ai.storyteller.photocraft`"), "{colon}");
     let backslash = hint(r"/home/user/a\b/cat.png");
     assert!(backslash.contains(r"--filesystem='/home/user/a\\b' ai.storyteller.photocraft`"), "{backslash}");
-    assert!(colon.ends_with("`, then restart PhotoCraft and paste again."), "{colon}");
+    assert!(colon.ends_with("`, then restart PhotoStrike and paste again."), "{colon}");
 }
 
 /// A copied folder named like an image opens but can't be read (EISDIR): it isn't an image,

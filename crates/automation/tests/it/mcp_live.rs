@@ -66,8 +66,19 @@ fn assert_gui_unavailable(result: &CallToolResult, tool: &str) {
     let message = text(result);
     assert!(message.contains(tool) && message.contains("running headless"), "{message}");
     assert!(message.contains("Save any headless work you want to keep before restarting"), "{message}");
-    assert!(message.contains("Open PhotoCraft with agent connections allowed") && message.contains("restart this MCP session"), "{message}");
+    assert!(message.contains("Open PhotoStrike with agent connections allowed") && message.contains("restart this MCP session"), "{message}");
     assert!(!message.contains("--control") && !message.contains("--bridge"), "{message}");
+}
+
+#[cfg(windows)]
+#[test]
+fn launcher_recognizes_the_photostrike_desktop_binary_beside_the_cli() {
+    let dir = tempfile::tempdir().unwrap();
+    let cli = dir.path().join("photocraft-cli.exe");
+    std::fs::write(&cli, []).unwrap();
+    assert!(photocraft_automation::live::launcher(&cli).is_none());
+    std::fs::write(dir.path().join("photostrike.exe"), []).unwrap();
+    assert!(photocraft_automation::live::launcher(&cli).is_some());
 }
 
 fn settings_dir(tag: &str) -> PathBuf {
@@ -511,11 +522,11 @@ async fn a_launch_that_never_listens_times_out_with_advice() {
     c.launch = Some(Box::new(|| Err("no such file".into())));
     let client2 = connect(PhotocraftMcp::live(c)).await;
     let r = call(&client2, "ui_inspect", json!({})).await;
-    assert!(text(&r).contains("couldn't start PhotoCraft: no such file"), "{}", text(&r));
+    assert!(text(&r).contains("couldn't start PhotoStrike: no such file"), "{}", text(&r));
     // No launcher (Flatpak, the app not installed beside the CLI): ask the user.
     let client3 = connect(PhotocraftMcp::live(live(&dir, Some(WhenAppClosed::Launch)))).await;
     let r = call(&client3, "ui_inspect", json!({})).await;
-    assert!(text(&r).contains("open PhotoCraft"), "{}", text(&r));
+    assert!(text(&r).contains("open PhotoStrike"), "{}", text(&r));
     for c in [client, client2, client3] {
         c.cancel().await.unwrap();
     }
